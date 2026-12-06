@@ -38,3 +38,37 @@ pub fn rust_backend_gaps(c: &SkillCatalog) -> Vec<Gap> {
 pub fn custom(key: &str) -> SkillRef {
     SkillRef::Custom(key.into())
 }
+
+use crate::roadmap::{LessonId, LessonKind, LessonPlan, Roadmap, Source, Unit};
+
+/// A lesson with the given id parts and minutes.
+pub fn plan(key: &str, slug: &str, minutes: u32, skip: bool) -> LessonPlan {
+    LessonPlan {
+        id: LessonId::new(key, slug),
+        title: slug.into(),
+        objective: "learn".into(),
+        minutes,
+        skip_reason: skip.then(|| "you know this from Python".into()),
+        kind: LessonKind::Ai,
+    }
+}
+
+/// A roadmap whose units are (skill, lessons).
+pub fn roadmap(units: Vec<(SkillRef, Vec<LessonPlan>)>) -> Roadmap {
+    Roadmap {
+        units: units
+            .into_iter()
+            .map(|(skill, lessons)| Unit {
+                title: format!("{skill:?}"),
+                skill,
+                lessons,
+            })
+            .collect(),
+        rationale: None,
+        source: Source::Ai,
+    }
+}
+
+pub fn day(d: u32) -> chrono::NaiveDate {
+    chrono::NaiveDate::from_ymd_opt(2026, 12, d).expect("valid date")
+}
