@@ -1,7 +1,9 @@
 //! Pieces shared by several screens.
 
+mod celebrate;
 mod top_bar;
 
+pub use celebrate::{Celebrate, CelebrateKind};
 pub use top_bar::TopBar;
 
 /// "45m", "2h 05m".

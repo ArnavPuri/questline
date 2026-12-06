@@ -310,3 +310,57 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod seed {
+    use super::*;
+    use questline_core::{
+        GameState, KnownSkill, Level, Profile, Progress, SkillCatalog, SkillRef, analyze,
+        builtin_templates, offline_roadmap,
+    };
+
+    /// Writes a demo database (a Python dev on the Rust backend path, one
+    /// lesson done) for manual UI checks:
+    /// `QUESTLINE_SEED=/tmp/q.db cargo test -p questline-app seed -- --ignored`
+    #[test]
+    #[ignore = "writes a database file for manual UI checks"]
+    fn seed_demo_db() {
+        let path = std::env::var("QUESTLINE_SEED").expect("set QUESTLINE_SEED to a file path");
+        let s = Store::open(Path::new(&path)).unwrap();
+        s.reset().unwrap();
+        let c = SkillCatalog::builtin();
+        let goal = builtin_templates(&c)
+            .into_iter()
+            .find(|t| t.id == "rust-backend")
+            .unwrap()
+            .to_goal();
+        let known = |id, level, years| KnownSkill {
+            skill: SkillRef::Graph(id),
+            level,
+            years,
+        };
+        let profile = Profile {
+            name: "Demo".into(),
+            known: vec![
+                known(75, Level::Expert, 6.0),
+                known(92, Level::Intermediate, 3.0),
+                known(13, Level::Beginner, 1.0),
+            ],
+            goal: Some(goal.clone()),
+            daily_minutes: 20,
+        };
+        let gaps = analyze(&c, &profile, &goal);
+        let mut roadmap = offline_roadmap(&c, &goal, &gaps);
+        roadmap.units[0].lessons[1].skip_reason = Some("You already know this from Python.".into());
+        let mut progress = Progress::default();
+        let today = chrono::Local::now().date_naive();
+        progress.complete(roadmap.units[0].lessons[0].id.clone(), 100, today);
+        let mut game = GameState::new();
+        game.record_lesson(today, 15, true, false, 20);
+        s.save(DocKey::Profile, &profile).unwrap();
+        s.save(DocKey::Gaps, &gaps).unwrap();
+        s.save(DocKey::Roadmap, &roadmap).unwrap();
+        s.save(DocKey::Progress, &progress).unwrap();
+        s.save(DocKey::Game, &game).unwrap();
+    }
+}

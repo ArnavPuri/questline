@@ -173,3 +173,46 @@ code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .finish-flag { font-size: 40px; margin-top: 10px; }
 .goal-reached { text-align: center; padding: 50px 20px; }
 .trophy { font-size: 80px; animation: bob 1.6s ease-in-out infinite; }
+
+/* Lesson */
+.lesson-screen { max-width: 680px; margin: 0 auto; padding: 18px 20px 120px; }
+.lesson-header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.lesson-progress { flex: 1; height: 14px; }
+.close { font-size: 20px; }
+.badge { font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; }
+.badge.ai { background: var(--purple-soft); color: var(--purple-dark); }
+.badge.offline { background: #f3f4f6; color: var(--muted); }
+.lesson-card { background: #fff; border: 2px solid var(--line); border-radius: 18px; padding: 26px; min-height: 260px; animation: rise .25s ease-out; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.lesson-title { margin-bottom: 8px; }
+.card-body { font-size: 17px; line-height: 1.6; }
+.bridge { background: var(--purple-soft); border-left: 4px solid var(--purple); border-radius: 10px; padding: 10px 14px; margin: 12px 0 14px; color: #4c1d95; font-weight: 600; }
+.code { background: var(--ink); color: #e5e7eb; border-radius: 12px; padding: 14px 16px; font-size: 14px; line-height: 1.5; overflow-x: auto; white-space: pre; user-select: text; }
+.lesson-footer { display: flex; justify-content: flex-end; margin-top: 18px; }
+.question { margin: 6px 0 16px; }
+.options { display: flex; flex-direction: column; gap: 10px; }
+.option { text-align: left; border: 2px solid var(--line); background: #fff; border-radius: 14px; padding: 13px 16px; font-size: 16px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 0 var(--line); transition: transform .06s; }
+.option:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--line); }
+.option.picked { border-color: var(--blue); background: var(--blue-soft); box-shadow: 0 4px 0 var(--blue-ring); }
+.option.right { border-color: var(--green); background: var(--green-soft); box-shadow: 0 4px 0 #bbf7d0; }
+.option.wrong { border-color: var(--red); background: var(--red-soft); box-shadow: 0 4px 0 #fecaca; }
+.option:disabled { cursor: default; }
+.feedback { position: fixed; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px max(20px, calc(50% - 320px)); animation: rise .2s ease-out; }
+.feedback.right { background: #dcfce7; color: var(--green-dark); }
+.feedback.wrong { background: #fee2e2; color: var(--red-dark); }
+.feedback p { margin: 4px 0 0; color: var(--ink); }
+.go-deeper { display: inline-block; margin-top: 12px; border: none; background: none; color: var(--blue); font-weight: 800; cursor: pointer; padding: 0; font-size: 14px; }
+.go-deeper:hover { text-decoration: underline; }
+.results { padding: 34px 28px; }
+.results-emoji { font-size: 64px; }
+.xp-gain { font-size: 40px; font-weight: 900; color: #ca8a04; margin: 8px 0; animation: pop .4s ease-out; }
+@keyframes pop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.15); } 100% { transform: scale(1); opacity: 1; } }
+.streak-flame { font-weight: 900; color: var(--orange); font-size: 18px; margin-bottom: 8px; }
+.daily-hit { background: #fef9c3; color: #854d0e; border-radius: 10px; padding: 6px 10px; display: inline-block; font-weight: 700; margin-bottom: 10px; }
+
+/* Celebrate */
+.celebrate { position: fixed; inset: 0; z-index: 100; background: rgba(17,24,39,.55); display: grid; place-items: center; overflow: hidden; }
+.celebrate-card { position: relative; background: #fff; border-radius: 22px; padding: 34px 40px; text-align: center; max-width: 420px; animation: pop .35s ease-out; }
+.celebrate-emoji { font-size: 76px; }
+.confetti { position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 3px; animation: fall linear infinite; }
+@keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
