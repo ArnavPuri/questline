@@ -81,6 +81,19 @@ impl<P: Planner> ResilientPlanner<P> {
 
     /// Claude's roadmap, validated and repaired, or the offline roadmap.
     pub async fn plan_roadmap(&self, req: PlanRequest) -> Planned<Roadmap> {
+        // Nothing to learn is a valid, finished roadmap: no call, no error.
+        if req.gaps.is_empty() {
+            let empty = Roadmap {
+                units: Vec::new(),
+                rationale: None,
+                source: Source::Offline,
+            };
+            return Planned {
+                value: empty,
+                source: Source::Offline,
+                error: None,
+            };
+        }
         let attempt = async {
             let primary = self.primary()?;
             let draft = primary
@@ -96,9 +109,7 @@ impl<P: Planner> ResilientPlanner<P> {
         }
     }
 
-    /// Claude's lesson, validated, or a fallback. For an offline roadmap the
-    /// fallback is the hand-written lesson if there is one; otherwise, and
-    /// always for AI-planned lessons, it is a checkpoint built from the plan.
+    /// Claude's lesson, validated, or a fallback (see `fallback_lesson`).
     pub async fn write_lesson(&self, req: LessonRequest) -> Planned<LessonContent> {
         let attempt = async {
             let primary = self.primary()?;
@@ -122,12 +133,13 @@ impl<P: Planner> ResilientPlanner<P> {
         }
     }
 
+    /// Template lessons (from the offline planner, even inside an AI
+    /// roadmap) use the hand-written lesson when there is one; Claude's
+    /// lessons get a checkpoint built from their own title and objective.
     fn fallback_lesson(&self, req: &LessonRequest) -> LessonContent {
-        let prewritten = match (req.roadmap_source, req.lesson.kind) {
-            (Source::Offline, kind) if kind != LessonKind::Ai => {
-                fallback_lesson(&self.catalog.key(&req.unit.skill), kind)
-            }
-            _ => None,
+        let prewritten = match req.lesson.kind {
+            LessonKind::Ai => None,
+            kind => fallback_lesson(&self.catalog.key(&req.unit.skill), kind),
         };
         prewritten.unwrap_or_else(|| generic_checkpoint(&req.lesson, req.resources.first()))
     }
@@ -385,6 +397,33 @@ mod tests {
         let l = p.write_lesson(lesson_request(Source::Ai)).await;
         assert_eq!(l.source, Source::Ai);
         assert_eq!(l.value.resource_id, None);
+    }
+
+    #[tokio::test]
+    async fn empty_gaps_return_empty_roadmap_without_calling_claude() {
+        for ai in [true, false] {
+            let (p, calls) = resilient(MockMode::Ok, ai);
+            let mut req = plan_request();
+            req.gaps.clear();
+            let r = p.plan_roadmap(req).await;
+            assert!(r.value.units.is_empty());
+            assert_eq!(r.error, None);
+            assert_eq!(calls.load(Ordering::SeqCst), 0);
+        }
+    }
+
+    #[tokio::test]
+    async fn template_lesson_on_ai_roadmap_uses_prewritten_fallback() {
+        // An offline unit merged into an AI roadmap keeps its template kind.
+        let (p, _) = resilient(MockMode::Fail(PlanError::Timeout), true);
+        let mut req = lesson_request(Source::Offline);
+        req.roadmap_source = Source::Ai;
+        let l = p.write_lesson(req).await;
+        assert_eq!(l.source, Source::Offline);
+        assert!(
+            !l.value.quiz.is_empty(),
+            "expected the hand-written c-rust lesson"
+        );
     }
 
     #[tokio::test]

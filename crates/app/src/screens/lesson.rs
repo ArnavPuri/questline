@@ -1,7 +1,7 @@
 //! A lesson: teaching cards, then a quiz, then rewards.
 
 use dioxus::prelude::*;
-use questline_core::{LessonContent, LessonStatus, PASS_PCT, Source, resource};
+use questline_core::{LessonContent, LessonKind, LessonStatus, PASS_PCT, Source, resource};
 use questline_llm::Planned;
 
 use crate::components::{Celebrate, CelebrateKind, TopBar};
@@ -85,11 +85,6 @@ pub fn Lesson(unit: usize, lesson: usize) -> Element {
             .and_then(|u| u.lessons.get(lesson))
             .cloned()
     });
-    let roadmap_source = app
-        .roadmap
-        .read()
-        .as_ref()
-        .map_or(Source::Offline, |r| r.source);
     let Some(plan) = plan else {
         return rsx! { TopBar {} div { class: "screen center", p { "This lesson isn't on your path any more." } } };
     };
@@ -183,7 +178,7 @@ pub fn Lesson(unit: usize, lesson: usize) -> Element {
         }
     };
 
-    let error_banner = if planned.error.is_some() && roadmap_source == Source::Ai {
+    let error_banner = if planned.error.is_some() && plan.kind == LessonKind::Ai {
         rsx! {
             div { class: "offline-banner",
                 div {

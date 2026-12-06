@@ -81,6 +81,8 @@ pub fn Settings() -> Element {
                         div { class: "muted small", "When off, or when Claude fails, Questline uses its built-in planner and lessons." }
                     }
                     button { class: if settings.ai_enabled { "toggle on" } else { "toggle" }, onclick: toggle_ai,
+                        disabled: app.forced_off_saved.is_some(),
+                        title: if app.forced_off_saved.is_some() { "Off because QUESTLINE_LLM=off is set" } else { "" },
                         span { class: "knob" }
                     }
                 }

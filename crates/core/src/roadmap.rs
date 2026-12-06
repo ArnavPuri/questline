@@ -62,6 +62,13 @@ pub struct Unit {
     pub lessons: Vec<LessonPlan>,
 }
 
+impl Unit {
+    /// Whether this unit came from the offline planner (template lessons).
+    pub fn is_offline(&self) -> bool {
+        self.lessons.iter().all(|l| l.kind != LessonKind::Ai)
+    }
+}
+
 /// Who produced the roadmap.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Source {
@@ -92,6 +99,11 @@ impl Roadmap {
         self.lessons()
             .find(|(_, _, l)| &l.id == id)
             .map(|(i, _, l)| (i, l))
+    }
+
+    /// Whether any unit came from the offline planner.
+    pub fn has_offline_units(&self) -> bool {
+        self.units.iter().any(Unit::is_offline)
     }
 
     /// Total planned minutes, skipped lessons included.
@@ -485,6 +497,18 @@ mod tests {
         }];
         let merged = merge_new_units(&c, &existing, &gaps, vec![]);
         assert_eq!(keys(&c, &merged), ["c-rust"]);
+    }
+
+    #[test]
+    fn offline_units_are_detected_by_lesson_kind() {
+        let c = SkillCatalog::builtin();
+        let mut r = offline_roadmap(&c, &rust_backend_goal(&c), &rust_backend_gaps(&c));
+        r.source = Source::Ai;
+        assert!(r.units[0].is_offline());
+        assert!(r.has_offline_units());
+        let ai_only = ai(vec![unit(&c, custom("c-rust"), 10)]);
+        assert!(!ai_only.units[0].is_offline());
+        assert!(!ai_only.has_offline_units());
     }
 
     #[test]

@@ -1,8 +1,10 @@
 //! App-wide state, shared through Dioxus context.
 
+use std::cell::RefCell;
 use std::collections::HashSet;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::Duration as StdDuration;
 
 use chrono::{Duration, Local, NaiveDate};
 use dioxus::prelude::*;
@@ -22,6 +24,58 @@ pub struct Settings {
     pub ai_enabled: bool,
     /// Days added to the real date, for demoing streaks.
     pub day_offset: i64,
+}
+
+/// Lessons being written right now. Holding the `InFlightGuard` marks a
+/// lesson as in flight; dropping it (including when its task is dropped)
+/// clears the mark, so a lesson can never get stuck as "writing".
+#[derive(Clone, Default)]
+pub struct InFlight(Rc<RefCell<HashSet<LessonId>>>);
+
+pub struct InFlightGuard {
+    set: InFlight,
+    id: LessonId,
+}
+
+impl InFlight {
+    /// Marks `id` as in flight, or `None` if someone else is writing it.
+    pub fn begin(&self, id: &LessonId) -> Option<InFlightGuard> {
+        self.0
+            .borrow_mut()
+            .insert(id.clone())
+            .then(|| InFlightGuard {
+                set: self.clone(),
+                id: id.clone(),
+            })
+    }
+
+    pub fn contains(&self, id: &LessonId) -> bool {
+        self.0.borrow().contains(id)
+    }
+}
+
+impl Drop for InFlightGuard {
+    fn drop(&mut self) {
+        self.set.0.borrow_mut().remove(&self.id);
+    }
+}
+
+/// The settings to write to disk. When `QUESTLINE_LLM=off` forced AI off,
+/// the learner's own saved choice is written back instead of the forced one.
+pub fn settings_to_save(current: &Settings, forced_off_saved: Option<bool>) -> Settings {
+    match forced_off_saved {
+        Some(saved) => Settings {
+            ai_enabled: saved,
+            ..current.clone()
+        },
+        None => current.clone(),
+    }
+}
+
+/// App-wide signals live in the root scope, because background tasks
+/// (lesson prefetches) run there and outlive any one screen.
+fn root_signal<T: 'static>(value: T) -> Signal<T> {
+    Signal::new_in_scope(value, ScopeId::ROOT)
 }
 
 /// Everything loaded from the store at startup.
@@ -65,7 +119,9 @@ pub struct AppState {
     /// Set when saved data couldn't be read: the app offers to start over.
     pub corrupt: Signal<Option<String>>,
     /// Lessons Claude is writing right now.
-    pub writing: Signal<HashSet<LessonId>>,
+    pub writing: InFlight,
+    /// The saved AI choice when `QUESTLINE_LLM=off` forced AI off this run.
+    pub forced_off_saved: Option<bool>,
     /// The result of the last streak check, shown on the welcome-back screen.
     pub day_check: Signal<Option<DayCheck>>,
 }
@@ -92,6 +148,7 @@ impl AppState {
             ai_enabled: true,
             day_offset: 0,
         });
+        let forced_off_saved = forced_off.then_some(settings.ai_enabled);
         if forced_off {
             settings.ai_enabled = false;
         }
@@ -102,20 +159,21 @@ impl AppState {
             settings.ai_enabled,
         ));
         Self {
-            profile: Signal::new(docs.profile),
-            gaps: Signal::new(docs.gaps),
-            roadmap: Signal::new(docs.roadmap),
-            progress: Signal::new(docs.progress),
-            game: Signal::new(docs.game),
-            settings: Signal::new(settings),
+            profile: root_signal(docs.profile),
+            gaps: root_signal(docs.gaps),
+            roadmap: root_signal(docs.roadmap),
+            progress: root_signal(docs.progress),
+            game: root_signal(docs.game),
+            settings: root_signal(settings),
             store: Rc::new(store),
             planner,
             catalog,
-            last_error: Signal::new(None),
-            save_error: Signal::new(open_error),
-            corrupt: Signal::new(corrupt),
-            writing: Signal::new(HashSet::new()),
-            day_check: Signal::new(None),
+            last_error: root_signal(None),
+            save_error: root_signal(open_error),
+            corrupt: root_signal(corrupt),
+            writing: InFlight::default(),
+            forced_off_saved,
+            day_check: root_signal(None),
         }
     }
 
@@ -149,7 +207,8 @@ impl AppState {
             self.store.save(DocKey::Gaps, &*self.gaps.peek())?;
             self.store.save(DocKey::Progress, &*self.progress.peek())?;
             self.store.save(DocKey::Game, &*self.game.peek())?;
-            self.store.save(DocKey::Settings, &*self.settings.peek())
+            let settings = settings_to_save(&self.settings.peek(), self.forced_off_saved);
+            self.store.save(DocKey::Settings, &settings)
         })();
         let mut save_error = self.save_error;
         if let Err(e) = result {
@@ -284,8 +343,13 @@ pub async fn load_lesson(
 ) -> Option<Planned<LessonContent>> {
     let req = lesson_request(&app, unit_idx, lesson_idx)?;
     let id = req.lesson.id.clone();
-    while app.writing.peek().contains(&id) {
-        tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+    // Wait for a write of the same lesson that's already running, but not
+    // for longer than a lesson call can take.
+    for _ in 0..140 {
+        if !app.writing.contains(&id) {
+            break;
+        }
+        tokio::time::sleep(StdDuration::from_millis(250)).await;
     }
     if let Ok(Some((value, source))) = app.store.cached_lesson(&id) {
         return Some(Planned {
@@ -294,10 +358,8 @@ pub async fn load_lesson(
             error: None,
         });
     }
-    let mut writing = app.writing;
-    writing.write().insert(id.clone());
+    let _guard = app.writing.begin(&id);
     let planned = app.planner.write_lesson(req).await;
-    writing.write().remove(&id);
     // Only Claude's lessons are cached. Fallbacks are cheap to rebuild, and
     // not caching them means Claude gets another chance next time.
     if planned.error.is_none()
@@ -319,11 +381,46 @@ pub fn prefetch_lesson(app: &AppState, unit_idx: usize, lesson_idx: usize) {
         .ok()
         .flatten()
         .is_some();
-    if cached || app.writing.peek().contains(&req.lesson.id) {
+    if cached || app.writing.contains(&req.lesson.id) {
         return;
     }
     let app = app.clone();
-    spawn(async move {
+    // Not tied to the current screen: leaving it must not throw the
+    // prefetch away.
+    dioxus::dioxus_core::spawn_forever(async move {
         load_lesson(app, unit_idx, lesson_idx).await;
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn in_flight_guard_releases_on_drop() {
+        let set = InFlight::default();
+        let id = LessonId::new("c-rust", "ownership");
+        let guard = set.begin(&id).expect("first writer gets a guard");
+        assert!(set.contains(&id));
+        assert!(set.begin(&id).is_none(), "second writer must wait");
+        drop(guard); // e.g. the task was dropped mid-request
+        assert!(!set.contains(&id));
+    }
+
+    #[test]
+    fn forced_off_is_not_saved_over_the_users_choice() {
+        let current = Settings {
+            ai_enabled: false,
+            day_offset: 3,
+        };
+        let saved = settings_to_save(&current, Some(true));
+        assert_eq!(
+            saved,
+            Settings {
+                ai_enabled: true,
+                day_offset: 3
+            }
+        );
+        assert_eq!(settings_to_save(&current, None), current);
+    }
 }

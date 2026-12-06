@@ -43,7 +43,9 @@ pub fn Path() -> Element {
         .as_ref()
         .and_then(|id| lesson_position(&roadmap, id));
     let last_error = app.last_error.read().clone();
-    let offline = roadmap.source == Source::Offline || last_error.is_some();
+    // An empty roadmap is a finished goal, never "offline".
+    let offline =
+        !roadmap.units.is_empty() && (roadmap.has_offline_units() || last_error.is_some());
     let can_retry = app.planner.has_key() && app.planner.ai_enabled();
     let retry_hint = if !app.planner.has_key() {
         "Set ANTHROPIC_API_KEY and restart to use Claude"
@@ -68,15 +70,23 @@ pub fn Path() -> Element {
         move |_| {
             let app = app.clone();
             spawn(async move {
-                retrying.set(true);
                 let Some(roadmap) = app.roadmap.peek().clone() else {
                     return;
                 };
                 let progress = app.progress.peek().clone();
-                let (kept, replanned): (Vec<_>, Vec<_>) = roadmap
-                    .units
-                    .into_iter()
-                    .partition(|u| u.lessons.iter().any(|l| progress.done.contains_key(&l.id)));
+                // Re-plan only offline units nobody has started; Claude's units
+                // and anything with progress stay exactly as they are.
+                let (replanned, kept): (Vec<_>, Vec<_>) =
+                    roadmap.units.into_iter().partition(|u| {
+                        u.is_offline()
+                            && !u.lessons.iter().any(|l| progress.done.contains_key(&l.id))
+                    });
+                let mut last_error = app.last_error;
+                if replanned.is_empty() {
+                    last_error.set(None);
+                    return;
+                }
+                retrying.set(true);
                 let existing = (!kept.is_empty()).then(|| questline_core::Roadmap {
                     units: kept,
                     rationale: roadmap.rationale.clone(),
@@ -85,6 +95,9 @@ pub fn Path() -> Element {
                 let gaps = app.gaps.peek().clone();
                 let mut planned = rebuild_from(app.clone(), existing, gaps).await;
                 if planned.error.is_none() {
+                    if planned.value.rationale.is_none() {
+                        planned.value.rationale = roadmap.rationale;
+                    }
                     planned.value.source = Source::Ai;
                     for unit in &replanned {
                         let key = app.catalog.key(&unit.skill);
@@ -95,7 +108,6 @@ pub fn Path() -> Element {
                     let mut r = app.roadmap;
                     r.set(Some(planned.value));
                 }
-                let mut last_error = app.last_error;
                 last_error.set(planned.error);
                 app.persist();
                 retrying.set(false);

@@ -108,12 +108,15 @@ impl GameState {
             self.last_active = today.checked_sub_days(Days::new(1));
             DayCheck::FreezeUsed { missed }
         } else {
+            // Forget the last day too, so the welcome-back shows only once.
             self.streak = 0;
+            self.last_active = None;
             DayCheck::StreakLost { missed }
         }
     }
 
-    /// Applies a finished lesson: streak, daily minutes, XP and level.
+    /// Applies a finished lesson: streak, daily minutes, XP and level. A day
+    /// earlier than the last active day is treated as that day.
     pub fn record_lesson(
         &mut self,
         today: NaiveDate,
@@ -123,6 +126,8 @@ impl GameState {
         daily_minutes: u32,
     ) -> LessonReward {
         let level_before = self.level();
+        // A clock that moved backwards counts as the last active day.
+        let today = self.last_active.map_or(today, |last| today.max(last));
         if self.last_active != Some(today) {
             let yesterday = today.checked_sub_days(Days::new(1));
             self.streak = if self.last_active.is_some() && self.last_active == yesterday {
@@ -232,6 +237,25 @@ mod tests {
         let before = g.clone();
         assert_eq!(g.on_app_open(day(3)), DayCheck::SameDay);
         assert_eq!(g, before);
+    }
+
+    #[test]
+    fn lesson_with_clock_moving_backwards_keeps_streak() {
+        let mut g = active_on(5, 2);
+        let first = g.record_lesson(day(5), 25, false, false, 20);
+        assert!(first.daily_goal_hit);
+        let r = g.record_lesson(day(3), 25, false, false, 20);
+        assert_eq!((r.streak, g.streak, g.last_active), (2, 2, Some(day(5))));
+        assert!(!r.daily_goal_hit, "daily goal bonus must not repeat");
+    }
+
+    #[test]
+    fn lost_streak_welcomes_back_only_once() {
+        let mut g = active_on(10, 4);
+        assert_eq!(g.on_app_open(day(14)), DayCheck::StreakLost { missed: 3 });
+        assert_eq!(g.on_app_open(day(14)), DayCheck::FirstRun);
+        assert_eq!(g.on_app_open(day(15)), DayCheck::FirstRun);
+        assert_eq!(g.record_lesson(day(15), 10, false, false, 20).streak, 1);
     }
 
     #[test]

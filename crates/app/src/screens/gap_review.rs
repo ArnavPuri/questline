@@ -30,6 +30,16 @@ fn tag(gap: &Gap) -> (&'static str, &'static str) {
     }
 }
 
+/// What to say when the gap list is empty: either the goal is met, or the
+/// goal couldn't be mapped to skills at all (never report that as success).
+fn empty_gaps_message(goal_mapped: bool) -> &'static str {
+    if goal_mapped {
+        "🏁 Nothing to learn for this goal. Build your path to celebrate, or add a skill below."
+    } else {
+        "We couldn't map your goal to skills. Add the skills you want to learn below."
+    }
+}
+
 #[component]
 pub fn GapReview() -> Element {
     let app = use_app();
@@ -48,6 +58,12 @@ pub fn GapReview() -> Element {
         .map(|g| g.title.clone())
         .unwrap_or_else(|| "your goal".into());
     let has_roadmap = app.roadmap.read().is_some();
+    let goal_mapped = app
+        .profile
+        .read()
+        .as_ref()
+        .and_then(|p| p.goal.as_ref())
+        .is_some_and(|g| !g.required.is_empty());
 
     let add = {
         let catalog = catalog.clone();
@@ -138,8 +154,10 @@ pub fn GapReview() -> Element {
                 p { class: "muted",
                     "To reach "
                     b { "{goal_title}" }
-                    if count == 0 {
+                    if count == 0 && goal_mapped {
                         ", you already have everything you need."
+                    } else if count == 0 {
+                        ", add the skills you want to learn."
                     } else {
                         ", you have {count} skills to learn. Remove any you already know."
                     }
@@ -157,7 +175,7 @@ pub fn GapReview() -> Element {
                         }
                     }
                     if count == 0 {
-                        div { class: "empty-gaps", "🏁 Nothing to learn for this goal. Build your path to celebrate, or add a skill below." }
+                        div { class: "empty-gaps", "{empty_gaps_message(goal_mapped)}" }
                     }
                 }
                 div { class: "search",
@@ -206,5 +224,16 @@ pub fn GapReview() -> Element {
             PlanDiffModal { before: p.before, after: p.after, note: p.error,
                 on_apply: apply, on_cancel: move |_| pending.set(None) }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unmapped_goal_is_not_reported_as_complete() {
+        assert_ne!(empty_gaps_message(false), empty_gaps_message(true));
+        assert!(empty_gaps_message(false).contains("couldn't"));
     }
 }
