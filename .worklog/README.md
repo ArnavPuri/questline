@@ -67,6 +67,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** filled in as they land
 - **Looking back:**
 
+### D7. Kind streaks: freezes, no hearts, missed days never lose progress
+
+- **When:** day 1
+- **Area:** interface
+- **Context:** the app is built around a daily habit, and harsh streak rules (losing everything after one missed day, hearts that block lessons) push learners away exactly when they need to come back.
+- **Options considered:** strict streaks with hearts like Duolingo; no streaks at all; streaks with automatic freezes and no hearts.
+- **Choice:** start with 1 freeze, hold at most 2, earn one at every 7-day multiple. A freeze covers one missed day automatically. A lost streak resets to 0 but never touches XP or progress. No hearts: a failed quiz can simply be retried.
+- **Why:** keeps the pull of a streak while making a return after a missed day feel welcome (the app shows a welcome-back screen). Trade-off: less pressure than a strict streak.
+- **Agent's role:** the agent proposed the freeze rules and wrote them test-first, including a clock that moves backwards; I asked for habit-building UX to be core.
+- **Commits:** filled in as they land
+- **Looking back:**
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.

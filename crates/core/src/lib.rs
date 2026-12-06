@@ -2,6 +2,7 @@
 //! embedded at compile time and every function is deterministic.
 
 pub mod diff;
+pub mod game;
 pub mod gap;
 pub mod profile;
 pub mod progress;
@@ -11,6 +12,7 @@ pub mod skill;
 mod test_support;
 
 pub use diff::{PlanDiff, diff};
+pub use game::{DayCheck, GameState, LessonReward, level_floor, level_for};
 pub use gap::{Gap, GapOrigin, analyze, free_form, match_keywords};
 pub use profile::{
     Goal, GoalKind, GoalTemplate, KnownSkill, Level, Profile, RequiredSkill, builtin_templates,
