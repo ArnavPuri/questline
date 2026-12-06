@@ -3,10 +3,17 @@
 
 pub mod gap;
 pub mod profile;
+pub mod roadmap;
 pub mod skill;
+#[cfg(test)]
+mod test_support;
 
 pub use gap::{Gap, GapOrigin, analyze, free_form, match_keywords};
 pub use profile::{
     Goal, GoalKind, GoalTemplate, KnownSkill, Level, Profile, RequiredSkill, builtin_templates,
+};
+pub use roadmap::{
+    LessonId, LessonKind, LessonPlan, Roadmap, RoadmapError, Source, Unit, merge_new_units,
+    new_gap_skills, offline_roadmap, validate_and_repair,
 };
 pub use skill::{CatalogError, SkillCatalog, SkillRef, slug};

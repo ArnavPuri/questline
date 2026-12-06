@@ -51,20 +51,35 @@ pub fn analyze(catalog: &SkillCatalog, profile: &Profile, goal: &Goal) -> Vec<Ga
 }
 
 /// Stable reorder so every gap comes after its ancestors in the list.
-pub fn order_after_ancestors(catalog: &SkillCatalog, mut gaps: Vec<Gap>) -> Vec<Gap> {
-    let n = gaps.len();
+pub fn order_after_ancestors(catalog: &SkillCatalog, gaps: Vec<Gap>) -> Vec<Gap> {
+    order_by_ancestry(catalog, gaps, |g| &g.skill)
+}
+
+/// Stable reorder so every item comes after the items for its ancestors.
+/// Repeatedly moves an item that sits after one of its descendants to just
+/// before that descendant, until nothing moves.
+pub fn order_by_ancestry<T>(
+    catalog: &SkillCatalog,
+    mut items: Vec<T>,
+    skill: impl Fn(&T) -> &SkillRef,
+) -> Vec<T> {
+    let n = items.len();
     // Each move fixes one ancestor/descendant pair, so n² moves always suffice.
     for _ in 0..n * n {
         let mv = (0..n).find_map(|j| {
             (0..j)
-                .find(|&i| catalog.ancestors(&gaps[i].skill).contains(&gaps[j].skill))
+                .find(|&i| {
+                    catalog
+                        .ancestors(skill(&items[i]))
+                        .contains(skill(&items[j]))
+                })
                 .map(|i| (i, j))
         });
         let Some((i, j)) = mv else { break };
-        let gap = gaps.remove(j);
-        gaps.insert(i, gap);
+        let item = items.remove(j);
+        items.insert(i, item);
     }
-    gaps
+    items
 }
 
 /// Graph and custom skills named in free text, as whole words, ignoring case.
