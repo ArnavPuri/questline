@@ -8,7 +8,7 @@ use questline_core::{
     generic_checkpoint, match_keywords, offline_roadmap, validate_and_repair,
 };
 
-use crate::planner::{LessonRequest, PlanError, PlanRequest, Planner};
+use crate::planner::{LessonRequest, PlanRequest, Planner};
 
 /// A result that always has a value, plus who produced it and, when the
 /// fallback ran, why.
@@ -151,6 +151,7 @@ impl<P: Planner> ResilientPlanner<P> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::planner::PlanError;
     use questline_core::{
         Goal, KnownSkill, LessonKind, Level, Profile, SkillRef, Unit, analyze, builtin_templates,
         offline_roadmap,
