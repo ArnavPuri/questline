@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS xp_event (
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DocKey {
     Profile,
+    Gaps,
     Roadmap,
     Progress,
     Game,
@@ -42,6 +43,7 @@ impl DocKey {
     pub fn as_str(self) -> &'static str {
         match self {
             DocKey::Profile => "profile",
+            DocKey::Gaps => "gaps",
             DocKey::Roadmap => "roadmap",
             DocKey::Progress => "progress",
             DocKey::Game => "game",

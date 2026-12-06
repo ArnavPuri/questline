@@ -43,6 +43,18 @@ The first command should list the commits for that decision. The second should s
 
 ## Decisions
 
+### D1. Dioxus desktop for an all-Rust, CSS-styled UI
+
+- **When:** day 1
+- **Area:** interface
+- **Context:** the challenge requires Rust, I wanted a standalone app rather than a web service, and the Duolingo-style UI and habit-building UX are the core of the product.
+- **Options considered:** a terminal UI (ratatui); egui/iced immediate or retained native GUIs; Tauri with a JS frontend; Dioxus desktop (Rust components rendered in a webview, styled with CSS).
+- **Choice:** Dioxus 0.7 desktop with the router. Screens are Rust components; the look comes from one CSS file inlined into the window head, so `cargo run` works without the `dx` CLI.
+- **Why:** CSS gives the chunky, animated, game-like look quickly, while every line of logic stays in Rust. Signals plus a shared `AppState` context keep the screens simple. Trade-off: a webview-based app is heavier than a native GUI.
+- **Agent's role:** the agent laid out the UI options in brainstorming; I picked Dioxus desktop and the winding-path layout from mockups the agent showed in a browser.
+- **Commits:** filled in as they land
+- **Looking back:**
+
 ### D2. A pure `core` crate plus a `Planner` trait with a resilient Claude/offline split
 
 - **When:** day 1
