@@ -27,6 +27,8 @@ code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 /* Layout */
 .screen { min-height: 100vh; padding: 28px 24px 48px; display: flex; flex-direction: column; align-items: center; }
 .screen.center { justify-content: center; }
+/* Screens under the top bar fill the rest of the window, no extra scroll. */
+.top-bar + .screen { min-height: calc(100vh - 56px); box-sizing: border-box; }
 .card { background: #fff; border: 2px solid var(--line); border-radius: 18px; padding: 28px; width: 100%; max-width: 640px; }
 .card.wide { max-width: 760px; }
 .card.narrow { max-width: 440px; text-align: center; }
@@ -203,7 +205,7 @@ code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .feedback p { margin: 4px 0 0; color: var(--ink); }
 .go-deeper { display: inline-block; margin-top: 12px; border: none; background: none; color: var(--blue); font-weight: 800; cursor: pointer; padding: 0; font-size: 14px; }
 .go-deeper:hover { text-decoration: underline; }
-.results { padding: 34px 28px; }
+.lesson-results { padding: 34px 28px; }
 .results-emoji { font-size: 64px; }
 .xp-gain { font-size: 40px; font-weight: 900; color: #ca8a04; margin: 8px 0; animation: pop .4s ease-out; }
 @keyframes pop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.15); } 100% { transform: scale(1); opacity: 1; } }

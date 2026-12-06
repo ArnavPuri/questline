@@ -214,7 +214,7 @@ pub fn Lesson(unit: usize, lesson: usize) -> Element {
             div { class: "screen center",
                 match o {
                     Outcome::Passed { score, xp, streak, daily_goal_hit, first_time } => rsx! {
-                        div { class: "card narrow results",
+                        div { class: "card narrow lesson-results",
                             div { class: "results-emoji", "🎉" }
                             h1 { "Lesson complete!" }
                             if first_time {
@@ -229,7 +229,7 @@ pub fn Lesson(unit: usize, lesson: usize) -> Element {
                         }
                     },
                     Outcome::Failed { score } => rsx! {
-                        div { class: "card narrow results",
+                        div { class: "card narrow lesson-results",
                             div { class: "results-emoji", "💪" }
                             h1 { "Almost!" }
                             p { class: "muted", "{score}%. You need {PASS_PCT}% to pass. Have another go: no hearts lost." }
