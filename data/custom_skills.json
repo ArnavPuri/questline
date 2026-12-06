@@ -1,1 +1,8 @@
-[]
+[
+  { "key": "c-rust", "name": "Rust", "parent": null },
+  { "key": "c-serde", "name": "Serde", "parent": "c-rust" },
+  { "key": "c-tokio", "name": "Tokio", "parent": "c-rust" },
+  { "key": "c-axum", "name": "Axum", "parent": "c-tokio" },
+  { "key": "c-sqlx", "name": "SQLx", "parent": "c-rust" },
+  { "key": "c-elixir", "name": "Elixir", "parent": null }
+]

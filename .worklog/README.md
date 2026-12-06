@@ -55,6 +55,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** filled in as they land
 - **Looking back:**
 
+### D6. Support custom and free-form skills beyond the starter graph
+
+- **When:** day 1
+- **Area:** data
+- **Context:** the starter `skills.json` has 100 skills but no Rust, Tokio, Axum or Elixir, so the headline demo goal (a Python dev becoming a Rust backend dev) could not be expressed with graph skills alone.
+- **Options considered:** only graph skills; edit `skills.json`; a separate `custom_skills.json` plus free-form skills the user types.
+- **Choice:** `SkillRef::{Graph, Custom, FreeForm}`. Custom skills live in `data/custom_skills.json` with a parent key, so ancestor rules still work. Typed names resolve case-insensitively to an existing skill before becoming free-form.
+- **Why:** the starter data stays untouched and the gap analysis treats all three kinds the same. Trade-off: free-form skills have no parents, so no prerequisite chain is inferred for them.
+- **Agent's role:** the agent found the missing skills while reading the data and proposed the three-kind reference; I approved it in the design review.
+- **Commits:** filled in as they land
+- **Looking back:**
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.

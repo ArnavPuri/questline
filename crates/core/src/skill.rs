@@ -29,6 +29,8 @@ pub enum CatalogError {
     Json(#[from] serde_json::Error),
     #[error("skill parent `{0}` does not exist")]
     UnknownParent(String),
+    #[error("skill `{0}` does not exist")]
+    UnknownSkill(String),
 }
 
 #[derive(Debug, Deserialize)]
