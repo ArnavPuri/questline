@@ -91,6 +91,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** filled in as they land
 - **Looking back:**
 
+### D3. Raw HTTP to Claude with JSON-schema structured outputs, then validate in Rust
+
+- **When:** day 1
+- **Area:** agent setup
+- **Context:** Claude has to return a roadmap and lessons the app can render without crashing, and there is no official Anthropic SDK for Rust.
+- **Options considered:** an unofficial community crate; asking for JSON in the prompt and parsing whatever comes back; raw HTTP with `output_config.format` set to a JSON schema, plus Rust-side validation.
+- **Choice:** `reqwest` straight to the Messages API with a JSON schema per call (`additionalProperties: false`, all fields required). The schema guarantees the shape; Rust checks what a schema can't (lesson minutes, quiz answer index in range, skill keys that are real gaps, resource ids from the curated list). Refusals and truncated answers count as failures, 429/5xx/connect errors retry twice, and every failure falls back offline (D2).
+- **Why:** no extra dependency to trust, full control over timeouts and retries, and invalid output is caught before the UI sees it. Trade-off: request and response types are hand-written.
+- **Agent's role:** the agent wrote the client, prompts and fixtures test-first; I chose Claude as the LLM and supplied a key for the live smoke run.
+- **Commits:** filled in as they land
+- **Looking back:**
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
