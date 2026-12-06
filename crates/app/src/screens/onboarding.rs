@@ -6,6 +6,8 @@ use questline_core::{
     analyze, builtin_templates, free_form,
 };
 
+use questline_core::gap::order_after_ancestors;
+
 use crate::routes::Route;
 use crate::state::use_app;
 
@@ -129,7 +131,7 @@ pub fn Onboarding() -> Element {
                     goal: Some(goal.clone()),
                     daily_minutes: daily(),
                 };
-                let gaps: Vec<Gap> = analyze(&app.catalog, &profile, &goal)
+                let mut gaps: Vec<Gap> = analyze(&app.catalog, &profile, &goal)
                     .into_iter()
                     .map(|mut g| {
                         if ai_suggested && g.origin == GapOrigin::Goal {
@@ -138,6 +140,18 @@ pub fn Onboarding() -> Element {
                         g
                     })
                     .collect();
+                // Skills the learner added by hand stay on the path.
+                for added in app
+                    .gaps
+                    .peek()
+                    .iter()
+                    .filter(|g| g.origin == GapOrigin::UserAdded)
+                {
+                    if !gaps.iter().any(|g| g.skill == added.skill) {
+                        gaps.push(added.clone());
+                    }
+                }
+                let gaps = order_after_ancestors(&app.catalog, gaps);
                 let mut p = app.profile;
                 p.set(Some(profile));
                 let mut gs = app.gaps;

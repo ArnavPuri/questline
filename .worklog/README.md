@@ -37,9 +37,9 @@ The first command should list the commits for that decision. The second should s
 |---|---|
 | Stack you built in | Rust (Dioxus desktop, Tokio, reqwest, rusqlite) |
 | Interface (API, CLI, UI, other) | Desktop UI |
-| Coding agent(s) and model(s) | |
+| Coding agent(s) and model(s) | Claude Code with Claude Opus 5.5 |
 | LLM used in the agent feature | Claude (claude-opus-5-5) via the Messages API |
-| Extensions built, if any | |
+| Extensions built, if any | Gamification (XP, levels, daily ring, streak freezes, welcome-back), AI-written lessons with quizzes, free-text goals mapped by Claude, plan diff before re-plans, curated link-checked resources, full offline mode |
 
 ## Decisions
 
@@ -52,8 +52,8 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** Dioxus 0.7 desktop with the router. Screens are Rust components; the look comes from one CSS file inlined into the window head, so `cargo run` works without the `dx` CLI.
 - **Why:** CSS gives the chunky, animated, game-like look quickly, while every line of logic stays in Rust. Signals plus a shared `AppState` context keep the screens simple. Trade-off: a webview-based app is heavier than a native GUI.
 - **Agent's role:** the agent laid out the UI options in brainstorming; I picked Dioxus desktop and the winding-path layout from mockups the agent showed in a browser.
-- **Commits:** filled in as they land
-- **Looking back:**
+- **Commits:** `c541556`
+- **Looking back:** Same choice. The webview made the game feel (animations, the winding path) cheap to build. I'd add screenshot tests with more time.
 
 ### D2. A pure `core` crate plus a `Planner` trait with a resilient Claude/offline split
 
@@ -64,8 +64,8 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** three crates: `questline-core` (no IO), `questline-llm` (`Planner` trait, Claude client, resilient wrapper with offline fallback), `questline-app` (Dioxus UI and SQLite).
 - **Why:** every rule is unit-tested in isolation, the fallback path is just another `Planner`, and the UI never knows which planner answered except through a `source` field. Trade-off: more crates and wiring for a small app.
 - **Agent's role:** the agent proposed the split during design; I approved the design and the plan, and the agent built the crates task by task with tests first.
-- **Commits:** filled in as they land
-- **Looking back:**
+- **Commits:** `e35e385`, `6ab8370`, `b86ab16`, `90c9d83`
+- **Looking back:** Same choice; it made the failure modes easy to test with a mock planner. With more time I'd share one `Planned` result type across the UI too.
 
 ### D6. Support custom and free-form skills beyond the starter graph
 
@@ -76,8 +76,8 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `SkillRef::{Graph, Custom, FreeForm}`. Custom skills live in `data/custom_skills.json` with a parent key, so ancestor rules still work. Typed names resolve case-insensitively to an existing skill before becoming free-form.
 - **Why:** the starter data stays untouched and the gap analysis treats all three kinds the same. Trade-off: free-form skills have no parents, so no prerequisite chain is inferred for them.
 - **Agent's role:** the agent found the missing skills while reading the data and proposed the three-kind reference; I approved it in the design review.
-- **Commits:** filled in as they land
-- **Looking back:**
+- **Commits:** `664f88c`
+- **Looking back:** Same choice. Free-form skills could get parents by asking Claude where they fit in the graph.
 
 ### D7. Kind streaks: freezes, no hearts, missed days never lose progress
 
@@ -88,8 +88,8 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** start with 1 freeze, hold at most 2, earn one at every 7-day multiple. A freeze covers one missed day automatically. A lost streak resets to 0 but never touches XP or progress. No hearts: a failed quiz can simply be retried.
 - **Why:** keeps the pull of a streak while making a return after a missed day feel welcome (the app shows a welcome-back screen). Trade-off: less pressure than a strict streak.
 - **Agent's role:** the agent proposed the freeze rules and wrote them test-first, including a clock that moves backwards; I asked for habit-building UX to be core.
-- **Commits:** filled in as they land
-- **Looking back:**
+- **Commits:** `2d5a6a8`, `8829cfb`, `082cf64`
+- **Looking back:** Same choice; the welcome-back screen is the part I'd user-test first.
 
 ### D4. Curated resource ids only: the LLM never writes URLs
 
@@ -100,8 +100,8 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `data/resources.json` holds 1–2 official-documentation links for every template skill and its ancestors. Claude's lesson schema has a `resource_id` field, not a URL, and an unknown id simply shows no link.
 - **Why:** no hallucinated links can reach the learner, and the curated list was checked with curl (all 200). Trade-off: free-form skills have no curated resource, so their lessons show none.
 - **Agent's role:** the agent proposed the id-only rule, wrote the list and checked every URL; one URL that returned 403 was replaced.
-- **Commits:** filled in as they land
-- **Looking back:**
+- **Commits:** `8c8415c`
+- **Looking back:** Same choice. Next step would be letting Claude suggest new resources that a human approves before they join the list.
 
 ### D3. Raw HTTP to Claude with JSON-schema structured outputs, then validate in Rust
 
@@ -112,8 +112,8 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `reqwest` straight to the Messages API with a JSON schema per call (`additionalProperties: false`, all fields required). The schema guarantees the shape; Rust checks what a schema can't (lesson minutes, quiz answer index in range, skill keys that are real gaps, resource ids from the curated list). Refusals and truncated answers count as failures, 429/5xx/connect errors retry twice, and every failure falls back offline (D2).
 - **Why:** no extra dependency to trust, full control over timeouts and retries, and invalid output is caught before the UI sees it. Trade-off: request and response types are hand-written.
 - **Agent's role:** the agent wrote the client, prompts and fixtures test-first; I chose Claude as the LLM and supplied a key for the live smoke run.
-- **Commits:** filled in as they land
-- **Looking back:**
+- **Commits:** `ef6ca66`
+- **Looking back:** Same choice. A live smoke example (`cargo run -p questline-llm --example smoke`) checks the real API shape; I'd add response streaming for the roadmap call to show units as they arrive.
 
 ### D5. Local SQLite, storing domain types as JSON documents plus a lesson cache and XP log
 
@@ -124,9 +124,11 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** bundled SQLite (`rusqlite`) with a `doc` table (profile, roadmap, progress, game, settings as JSON), a `lesson_cache` table keyed by stable lesson id, and an `xp_event` log. `QUESTLINE_DB` overrides the path for demos.
 - **Why:** the domain types already derive serde, so documents keep the store tiny; caching lessons means a lesson Claude wrote once opens instantly and offline. A corrupt document returns an error the UI turns into "Start over" instead of a crash. A test scans every stored text for an API key. Trade-off: no SQL queries across documents, which this app doesn't need.
 - **Agent's role:** the agent proposed the document-plus-cache layout and wrote it test-first.
-- **Commits:** filled in as they land
-- **Looking back:**
+- **Commits:** `3e533c0`
+- **Looking back:** Same choice for a single-user desktop app. I'd add schema versioning before shipping updates to real users.
 
 ## Anything else
 
-Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
+- **Limitations:** macOS was the main test platform. Hand-written fallback lessons exist only for Rust, Tokio and Axum; other skills get a checkpoint lesson with a curated link when Claude is unavailable. Free-form skills have no curated resources.
+- **Shortcuts:** UI flows were checked by running the app; the domain and LLM layers carry the automated tests. Changing the goal saves the new goal before the plan diff is applied.
+- **Next:** stream the roadmap so units appear as Claude writes them; spaced-repetition review lessons; let Claude explain a plan diff in one sentence.

@@ -103,9 +103,12 @@ pub fn Settings() -> Element {
                 section { class: "setting",
                     div {
                         div { class: "setting-title", "Goal and skills" }
-                        div { class: "muted small", "Change your goal or skills. You'll see what changes before anything is applied, and finished lessons are kept." }
+                        div { class: "muted small", "Add or remove skills on your path, or change your goal. You'll see what changes before anything is applied, and finished lessons are kept." }
                     }
-                    button { class: "btn", onclick: move |_| { nav.push(Route::Onboarding {}); }, "Edit goal & skills" }
+                    div { class: "dev-buttons",
+                        button { class: "btn", onclick: move |_| { nav.push(Route::GapReview {}); }, "Edit skill gaps" }
+                        button { class: "btn", onclick: move |_| { nav.push(Route::Onboarding {}); }, "Change goal" }
+                    }
                 }
 
                 h2 { class: "dev-title", "Developer" }
