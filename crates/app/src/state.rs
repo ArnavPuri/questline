@@ -5,8 +5,11 @@ use std::sync::Arc;
 
 use chrono::{Duration, Local, NaiveDate};
 use dioxus::prelude::*;
-use questline_core::{GameState, Gap, Profile, Progress, Roadmap, SkillCatalog};
-use questline_llm::{ClaudePlanner, ResilientPlanner};
+use questline_core::{
+    GameState, Gap, Goal, GoalKind, Profile, Progress, Roadmap, SkillCatalog, merge_new_units,
+    new_gap_skills,
+};
+use questline_llm::{ClaudePlanner, PlanRequest, Planned, ResilientPlanner};
 use serde::{Deserialize, Serialize};
 
 use crate::store::{DocKey, Store, StoreError};
@@ -171,4 +174,50 @@ impl AppState {
 
 pub fn use_app() -> AppState {
     use_context::<AppState>()
+}
+
+/// Plans the roadmap for `gaps`. With no roadmap yet, every gap is planned.
+/// With one, only gaps that have no unit are planned and then merged in
+/// after their ancestors, so existing units and progress stay untouched.
+pub async fn rebuild_roadmap(app: AppState, gaps: Vec<Gap>) -> Planned<Roadmap> {
+    let profile = app.profile.peek().clone().unwrap_or_default();
+    let goal = profile.goal.clone().unwrap_or_else(|| Goal {
+        kind: GoalKind::Stack,
+        title: "My goal".into(),
+        template_id: None,
+        required: Vec::new(),
+    });
+    let existing = app.roadmap.peek().clone();
+    let Some(existing) = existing else {
+        return app
+            .planner
+            .plan_roadmap(PlanRequest {
+                profile,
+                goal,
+                gaps,
+            })
+            .await;
+    };
+    let fresh = new_gap_skills(&existing, &gaps);
+    if fresh.is_empty() {
+        let value = merge_new_units(&app.catalog, &existing, &gaps, Vec::new());
+        return Planned {
+            value,
+            source: existing.source,
+            error: None,
+        };
+    }
+    let planned = app
+        .planner
+        .plan_roadmap(PlanRequest {
+            profile,
+            goal,
+            gaps: fresh,
+        })
+        .await;
+    Planned {
+        value: merge_new_units(&app.catalog, &existing, &gaps, planned.value.units),
+        source: planned.source,
+        error: planned.error,
+    }
 }

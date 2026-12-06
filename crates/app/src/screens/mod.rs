@@ -1,22 +1,16 @@
 //! One module per screen.
 
+mod building;
+mod gap_review;
 mod home;
 mod onboarding;
 
+pub use building::Building;
+pub use gap_review::GapReview;
 pub use home::Home;
 pub use onboarding::Onboarding;
 
 use dioxus::prelude::*;
-
-#[component]
-pub fn GapReview() -> Element {
-    rsx! { div { class: "screen", h1 { "Gap review" } } }
-}
-
-#[component]
-pub fn Building() -> Element {
-    rsx! { div { class: "screen", h1 { "Building…" } } }
-}
 
 #[component]
 pub fn Path() -> Element {

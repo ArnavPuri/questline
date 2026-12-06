@@ -97,3 +97,24 @@ code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--bar); color: #fff; padding: 12px 18px; border-radius: var(--radius); font-weight: 600; z-index: 50; cursor: pointer; max-width: 80vw; }
 .toast.error { background: var(--red-dark); }
+
+/* Gap review */
+.gap-list { display: flex; flex-direction: column; gap: 8px; margin: 18px 0; }
+.gap-chip { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 14px; background: #fff; box-shadow: 0 3px 0 var(--line); }
+.gap-index { width: 28px; height: 28px; border-radius: 50%; background: var(--blue-soft); color: var(--blue-dark); display: grid; place-items: center; font-weight: 800; font-size: 13px; }
+.gap-name { flex: 1; font-weight: 800; }
+.tag { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; padding: 3px 9px; border-radius: 999px; background: var(--bg); color: var(--muted); }
+.tag.graph { background: var(--blue-soft); color: var(--blue-dark); }
+.tag.custom { background: #fef3c7; color: #92400e; }
+.tag.ai { background: var(--purple-soft); color: var(--purple-dark); }
+.tag.user { background: var(--green-soft); color: var(--green-dark); }
+.tag.prereq { background: #f3f4f6; color: #4b5563; }
+.empty-gaps { padding: 18px; text-align: center; border: 2px dashed var(--line); border-radius: 14px; color: var(--muted); font-weight: 600; }
+
+/* Building */
+.building h2 { margin-top: 18px; min-height: 30px; }
+.mascot { font-size: 84px; animation: bob 1.6s ease-in-out infinite; }
+@keyframes bob { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-14px) rotate(6deg); } }
+.trail { display: flex; gap: 14px; margin-top: 18px; }
+.trail-dot { width: 18px; height: 18px; border-radius: 50%; background: var(--gray); animation: light 1.4s ease-in-out infinite; }
+@keyframes light { 0%, 100% { background: var(--gray); transform: scale(1); } 40% { background: var(--green); transform: scale(1.25); } }
