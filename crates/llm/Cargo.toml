@@ -1,0 +1,18 @@
+[package]
+name = "questline-llm"
+description = "Claude-backed planner for Questline, with a deterministic offline fallback"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+questline-core.workspace = true
+tokio.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true
