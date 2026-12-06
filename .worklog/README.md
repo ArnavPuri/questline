@@ -103,6 +103,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** filled in as they land
 - **Looking back:**
 
+### D5. Local SQLite, storing domain types as JSON documents plus a lesson cache and XP log
+
+- **When:** day 1
+- **Area:** data
+- **Context:** a standalone desktop app needs progress, streaks and generated lessons to survive restarts, with no server.
+- **Options considered:** JSON files in the data directory; a fully normalized SQLite schema; SQLite with one JSON document per domain type plus two real tables.
+- **Choice:** bundled SQLite (`rusqlite`) with a `doc` table (profile, roadmap, progress, game, settings as JSON), a `lesson_cache` table keyed by stable lesson id, and an `xp_event` log. `QUESTLINE_DB` overrides the path for demos.
+- **Why:** the domain types already derive serde, so documents keep the store tiny; caching lessons means a lesson Claude wrote once opens instantly and offline. A corrupt document returns an error the UI turns into "Start over" instead of a crash. A test scans every stored text for an API key. Trade-off: no SQL queries across documents, which this app doesn't need.
+- **Agent's role:** the agent proposed the document-plus-cache layout and wrote it test-first.
+- **Commits:** filled in as they land
+- **Looking back:**
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
