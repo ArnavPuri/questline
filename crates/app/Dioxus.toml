@@ -1,0 +1,7 @@
+[application]
+name = "Questline"
+default_platform = "desktop"
+
+[bundle]
+identifier = "dev.questline.app"
+publisher = "Questline"

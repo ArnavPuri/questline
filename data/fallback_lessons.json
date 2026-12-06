@@ -1,0 +1,375 @@
+[
+  {
+    "skill": "c-rust",
+    "kind": "CoreConcepts",
+    "content": {
+      "resource_id": "c-rust-1",
+      "cards": [
+        {
+          "heading": "Every value has one owner",
+          "body": "In Rust each value has exactly one owner. When the owner goes out of scope, the value is dropped and its memory is freed. There is no garbage collector.",
+          "bridge": "In a garbage-collected language, many names can point at one object and the runtime cleans up later. Rust decides at compile time instead.",
+          "code": "{\n    let s = String::from(\"hi\");\n} // s is dropped here"
+        },
+        {
+          "heading": "Assignment moves",
+          "body": "Assigning a heap value such as a String or Vec to another variable moves ownership. The old variable can no longer be used, and the compiler stops you if you try.",
+          "bridge": null,
+          "code": "let a = vec![1, 2];\nlet b = a;\n// println!(\"{:?}\", a); // error: a was moved"
+        },
+        {
+          "heading": "Borrowing with references",
+          "body": "Instead of moving, you can lend a value with a reference. `&T` is a shared borrow (many at once, read only). `&mut T` is a mutable borrow (only one at a time, and no shared borrows alongside it).",
+          "bridge": null,
+          "code": "fn len(v: &Vec<i32>) -> usize { v.len() }\nlet v = vec![1, 2, 3];\nlet n = len(&v); // v is still usable"
+        },
+        {
+          "heading": "Errors are values",
+          "body": "Rust has no exceptions for recoverable errors. Functions return `Result<T, E>`, and the `?` operator returns early with the error if there is one.",
+          "bridge": null,
+          "code": "fn parse(s: &str) -> Result<i32, std::num::ParseIntError> {\n    let n: i32 = s.trim().parse()?;\n    Ok(n * 2)\n}"
+        }
+      ],
+      "quiz": [
+        {
+          "prompt": "What happens to `a` after `let b = a;` when `a` is a `Vec<i32>`?",
+          "options": [
+            "It is copied, both can be used",
+            "It is moved, `a` can no longer be used",
+            "It becomes a reference to `b`"
+          ],
+          "correct": 1,
+          "explanation": "Vec owns heap memory, so assignment moves ownership to `b`."
+        },
+        {
+          "prompt": "How many `&mut` borrows of one value can be active at the same time?",
+          "options": [
+            "One",
+            "Two",
+            "Any number"
+          ],
+          "correct": 0,
+          "explanation": "Rust allows exactly one mutable borrow at a time, which rules out data races."
+        },
+        {
+          "prompt": "What does the `?` operator do on an `Err` value?",
+          "options": [
+            "Panics the program",
+            "Ignores the error",
+            "Returns the error from the current function"
+          ],
+          "correct": 2,
+          "explanation": "`?` returns early with the error, converting it with `From` if needed."
+        },
+        {
+          "prompt": "When is a value's memory freed?",
+          "options": [
+            "When the garbage collector runs",
+            "When its owner goes out of scope",
+            "When you call free()"
+          ],
+          "correct": 1,
+          "explanation": "Values are dropped deterministically at the end of their owner's scope."
+        }
+      ]
+    }
+  },
+  {
+    "skill": "c-rust",
+    "kind": "HandsOn",
+    "content": {
+      "resource_id": "c-rust-2",
+      "cards": [
+        {
+          "heading": "Start a project with Cargo",
+          "body": "Cargo is Rust's build tool and package manager. `cargo new` creates a project, `cargo run` builds and runs it, and `cargo test` runs its tests.",
+          "bridge": null,
+          "code": "cargo new todo\ncd todo\ncargo run"
+        },
+        {
+          "heading": "Model data with structs and enums",
+          "body": "Structs group named fields. Enums list the possible variants of a value, and each variant can carry data.",
+          "bridge": null,
+          "code": "struct Task { title: String, done: bool }\n\nenum Command {\n    Add(String),\n    Done(usize),\n    List,\n}"
+        },
+        {
+          "heading": "Handle every case with match",
+          "body": "`match` must cover every variant, so adding a new variant shows you every place that needs updating.",
+          "bridge": null,
+          "code": "match cmd {\n    Command::Add(t) => tasks.push(Task { title: t, done: false }),\n    Command::Done(i) => tasks[i].done = true,\n    Command::List => print_all(&tasks),\n}"
+        },
+        {
+          "heading": "Write a test next to the code",
+          "body": "Unit tests live in a `#[cfg(test)]` module in the same file and run with `cargo test`.",
+          "bridge": null,
+          "code": "#[cfg(test)]\nmod tests {\n    #[test]\n    fn adds() { assert_eq!(2 + 2, 4); }\n}"
+        }
+      ],
+      "quiz": [
+        {
+          "prompt": "Which command builds and runs a Cargo project?",
+          "options": [
+            "cargo build --exec",
+            "cargo run",
+            "rustc main"
+          ],
+          "correct": 1,
+          "explanation": "`cargo run` compiles if needed and then runs the binary."
+        },
+        {
+          "prompt": "What happens if a `match` on an enum leaves out a variant?",
+          "options": [
+            "The program panics at runtime",
+            "It compiles with a warning only",
+            "It fails to compile"
+          ],
+          "correct": 2,
+          "explanation": "Matches must be exhaustive; a missing variant is a compile error unless you add a `_` arm."
+        },
+        {
+          "prompt": "Where do Rust unit tests usually live?",
+          "options": [
+            "In a `#[cfg(test)]` module in the same file",
+            "Only in a separate tests/ repo",
+            "In comments above the function"
+          ],
+          "correct": 0,
+          "explanation": "Unit tests sit beside the code; integration tests go in the tests/ folder."
+        }
+      ]
+    }
+  },
+  {
+    "skill": "c-rust",
+    "kind": "Checkpoint",
+    "content": {
+      "resource_id": "c-rust-1",
+      "cards": [
+        {
+          "heading": "Build a tiny CLI",
+          "body": "Write a command-line to-do list that reads a command from the arguments (`add`, `done`, `list`) using `std::env::args()`.",
+          "bridge": null,
+          "code": "let args: Vec<String> = std::env::args().collect();"
+        },
+        {
+          "heading": "Use what you learned",
+          "body": "Model commands with an enum, store tasks in a `Vec<Task>`, borrow the list in a `print_all(&tasks)` function, and return `Result` from parsing.",
+          "bridge": null,
+          "code": null
+        },
+        {
+          "heading": "Check yourself",
+          "body": "It's done when `cargo run -- add milk`, `cargo run -- list` and `cargo test` all work and `cargo clippy` is quiet. Then mark this lesson done.",
+          "bridge": null,
+          "code": null
+        }
+      ],
+      "quiz": []
+    }
+  },
+  {
+    "skill": "c-tokio",
+    "kind": "CoreConcepts",
+    "content": {
+      "resource_id": "c-tokio-1",
+      "cards": [
+        {
+          "heading": "async fn returns a future",
+          "body": "Calling an `async fn` doesn't run it. It returns a future, a value that describes the work. The work only happens when the future is awaited.",
+          "bridge": "If you know async/await from another language, the syntax will feel familiar, but Rust futures are lazy: nothing starts until you `.await` or spawn them.",
+          "code": "async fn fetch() -> u32 { 42 }\n\nlet fut = fetch(); // nothing has run yet\nlet n = fut.await;"
+        },
+        {
+          "heading": "A runtime drives futures",
+          "body": "Rust's standard library has no async runtime. Tokio provides one: a scheduler that polls futures and an IO driver for sockets and timers. `#[tokio::main]` starts it.",
+          "bridge": null,
+          "code": "#[tokio::main]\nasync fn main() {\n    println!(\"{}\", fetch().await);\n}"
+        },
+        {
+          "heading": "Tasks run concurrently",
+          "body": "`tokio::spawn` hands a future to the runtime as a new task, which runs concurrently with the others. It returns a `JoinHandle` you can await for the result.",
+          "bridge": null,
+          "code": "let h = tokio::spawn(async { 1 + 1 });\nlet two = h.await.unwrap();"
+        },
+        {
+          "heading": "Don't block the runtime",
+          "body": "A task should never block its thread, for example with `std::thread::sleep` or heavy CPU work. Use `tokio::time::sleep`, or move blocking work to `spawn_blocking`.",
+          "bridge": null,
+          "code": "tokio::time::sleep(std::time::Duration::from_millis(100)).await;"
+        }
+      ],
+      "quiz": [
+        {
+          "prompt": "What happens when you call an `async fn` without awaiting it?",
+          "options": [
+            "It runs in the background",
+            "Nothing runs until the future is awaited or spawned",
+            "It runs synchronously"
+          ],
+          "correct": 1,
+          "explanation": "Rust futures are lazy."
+        },
+        {
+          "prompt": "What does `#[tokio::main]` do?",
+          "options": [
+            "Starts a Tokio runtime and runs the async main on it",
+            "Makes main run on a new OS thread",
+            "Enables the async keyword"
+          ],
+          "correct": 0,
+          "explanation": "It builds a runtime and blocks on your async main."
+        },
+        {
+          "prompt": "What should you use instead of `std::thread::sleep` inside a task?",
+          "options": [
+            "A busy loop",
+            "`tokio::time::sleep(..).await`",
+            "`std::process::exit`"
+          ],
+          "correct": 1,
+          "explanation": "The Tokio sleep yields to the scheduler instead of blocking the thread."
+        },
+        {
+          "prompt": "What does `tokio::spawn` return?",
+          "options": [
+            "The task's output directly",
+            "A `JoinHandle` that can be awaited",
+            "Nothing"
+          ],
+          "correct": 1,
+          "explanation": "Awaiting the handle gives `Result<T, JoinError>`."
+        }
+      ]
+    }
+  },
+  {
+    "skill": "c-tokio",
+    "kind": "HandsOn",
+    "content": {
+      "resource_id": "c-tokio-1",
+      "cards": [
+        {
+          "heading": "Add Tokio",
+          "body": "Add Tokio with the features you need. `full` is fine while learning.",
+          "bridge": null,
+          "code": "cargo add tokio --features full"
+        },
+        {
+          "heading": "Fan out work with spawn",
+          "body": "Spawn several tasks and collect their results. They run concurrently, so total time is close to the slowest task, not the sum.",
+          "bridge": null,
+          "code": "let handles: Vec<_> = (1..=3)\n    .map(|i| tokio::spawn(async move { i * 10 }))\n    .collect();\nfor h in handles {\n    println!(\"{}\", h.await.unwrap());\n}"
+        },
+        {
+          "heading": "Race futures with select!",
+          "body": "`tokio::select!` waits on several futures and runs the branch of whichever finishes first. It's how you add a timeout.",
+          "bridge": null,
+          "code": "tokio::select! {\n    v = work() => println!(\"done: {v}\"),\n    _ = tokio::time::sleep(Duration::from_secs(1)) => println!(\"timed out\"),\n}"
+        },
+        {
+          "heading": "Share state safely",
+          "body": "Share data between tasks with `Arc`, and wrap it in a `Mutex` when tasks need to change it.",
+          "bridge": null,
+          "code": "let count = Arc::new(Mutex::new(0));\nlet c = count.clone();\ntokio::spawn(async move { *c.lock().await += 1; });"
+        }
+      ],
+      "quiz": [
+        {
+          "prompt": "Why does `move` appear in `tokio::spawn(async move { .. })`?",
+          "options": [
+            "To make the task run faster",
+            "So the task owns the values it uses, since it may outlive the caller",
+            "It is required syntax for all async blocks"
+          ],
+          "correct": 1,
+          "explanation": "Spawned tasks must be `'static`, so they take ownership of what they capture."
+        },
+        {
+          "prompt": "What does `tokio::select!` do?",
+          "options": [
+            "Runs all branches to completion",
+            "Runs the branch of the first future to complete",
+            "Picks a random branch"
+          ],
+          "correct": 1,
+          "explanation": "The other futures are dropped when one branch wins."
+        },
+        {
+          "prompt": "How do several tasks share a counter they all update?",
+          "options": [
+            "A global `static mut`",
+            "`Arc<Mutex<T>>`",
+            "Pass `&mut` to each task"
+          ],
+          "correct": 1,
+          "explanation": "`Arc` shares ownership and `Mutex` guards mutation."
+        }
+      ]
+    }
+  },
+  {
+    "skill": "c-axum",
+    "kind": "CoreConcepts",
+    "content": {
+      "resource_id": "c-axum-1",
+      "cards": [
+        {
+          "heading": "A Router maps paths to handlers",
+          "body": "An axum app is a `Router` that maps a method and path to a handler. It runs on Tokio, served by a `TcpListener`.",
+          "bridge": null,
+          "code": "let app = Router::new().route(\"/health\", get(|| async { \"ok\" }));\nlet listener = tokio::net::TcpListener::bind(\"0.0.0.0:3000\").await?;\naxum::serve(listener, app).await?;"
+        },
+        {
+          "heading": "Handlers are async functions",
+          "body": "A handler is an async function whose arguments are extractors and whose return type implements `IntoResponse`.",
+          "bridge": "If you've used a Python web framework, a handler is like a view function, but its inputs are typed and checked at compile time.",
+          "code": "async fn hello() -> &'static str { \"hello\" }"
+        },
+        {
+          "heading": "Extractors pull data from the request",
+          "body": "`Path`, `Query` and `Json` parse parts of the request into typed values. If parsing fails, axum rejects the request for you with a 4xx response.",
+          "bridge": null,
+          "code": "async fn create(Json(body): Json<NewUser>) -> Json<User> { .. }\nasync fn show(Path(id): Path<u64>) -> String { format!(\"user {id}\") }"
+        },
+        {
+          "heading": "Share state with State",
+          "body": "Put shared things like a database pool in a state struct, attach it with `.with_state(..)`, and extract it with `State`.",
+          "bridge": null,
+          "code": "#[derive(Clone)]\nstruct AppState { db: PgPool }\n\nasync fn list(State(s): State<AppState>) -> .. { .. }"
+        }
+      ],
+      "quiz": [
+        {
+          "prompt": "What does a handler return?",
+          "options": [
+            "Any type that implements `IntoResponse`",
+            "Only `String`",
+            "A `Router`"
+          ],
+          "correct": 0,
+          "explanation": "Strings, `Json<T>`, status codes and tuples all implement `IntoResponse`."
+        },
+        {
+          "prompt": "What happens if the `Json` extractor can't parse the body?",
+          "options": [
+            "The handler gets an empty value",
+            "axum rejects the request with a 4xx response",
+            "The server panics"
+          ],
+          "correct": 1,
+          "explanation": "Extractor failures become error responses before your handler runs."
+        },
+        {
+          "prompt": "How do handlers get access to a database pool?",
+          "options": [
+            "A global variable",
+            "The `State` extractor with `.with_state(..)` on the router",
+            "They open a new connection per request"
+          ],
+          "correct": 1,
+          "explanation": "State is the idiomatic way to share resources with handlers."
+        }
+      ]
+    }
+  }
+]

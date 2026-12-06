@@ -1,0 +1,16 @@
+[package]
+name = "questline-core"
+description = "Pure domain logic for Questline: skills, gaps, roadmaps, progress and game rules"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+chrono.workspace = true
+
+[lints]
+workspace = true

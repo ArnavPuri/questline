@@ -1,0 +1,134 @@
+[
+  {
+    "id": "rust-backend",
+    "kind": "Stack",
+    "title": "Rust backend developer",
+    "required": [
+      {
+        "skill": "c-rust",
+        "min_level": "Intermediate"
+      },
+      {
+        "skill": "c-serde",
+        "min_level": "Intermediate"
+      },
+      {
+        "skill": "c-tokio",
+        "min_level": "Intermediate"
+      },
+      {
+        "skill": "c-axum",
+        "min_level": "Intermediate"
+      },
+      {
+        "skill": "c-sqlx",
+        "min_level": "Intermediate"
+      },
+      {
+        "skill": "g14",
+        "min_level": "Intermediate"
+      },
+      {
+        "skill": "g13",
+        "min_level": "Intermediate"
+      }
+    ]
+  },
+  {
+    "id": "devops",
+    "kind": "Role",
+    "title": "DevOps engineer",
+    "required": [
+      {
+        "skill": "g13",
+        "min_level": "Intermediate"
+      },
+      {
+        "skill": "g88",
+        "min_level": "Intermediate"
+      },
+      {
+        "skill": "g152",
+        "min_level": "Intermediate"
+      },
+      {
+        "skill": "g1183",
+        "min_level": "Intermediate"
+      },
+      {
+        "skill": "g204",
+        "min_level": "Intermediate"
+      },
+      {
+        "skill": "g97",
+        "min_level": "Intermediate"
+      },
+      {
+        "skill": "g17",
+        "min_level": "Intermediate"
+      }
+    ]
+  },
+  {
+    "id": "fullstack-ts",
+    "kind": "Stack",
+    "title": "Full-stack TypeScript",
+    "required": [
+      {
+        "skill": "g26",
+        "min_level": "Intermediate"
+      },
+      {
+        "skill": "g9",
+        "min_level": "Intermediate"
+      },
+      {
+        "skill": "g33",
+        "min_level": "Intermediate"
+      },
+      {
+        "skill": "g113",
+        "min_level": "Intermediate"
+      },
+      {
+        "skill": "g14",
+        "min_level": "Intermediate"
+      },
+      {
+        "skill": "g129",
+        "min_level": "Intermediate"
+      }
+    ]
+  },
+  {
+    "id": "ai-engineer",
+    "kind": "Role",
+    "title": "AI engineer",
+    "required": [
+      {
+        "skill": "g75",
+        "min_level": "Intermediate"
+      },
+      {
+        "skill": "g558",
+        "min_level": "Intermediate"
+      },
+      {
+        "skill": "g559",
+        "min_level": "Intermediate"
+      },
+      {
+        "skill": "g1319",
+        "min_level": "Intermediate"
+      },
+      {
+        "skill": "g612",
+        "min_level": "Intermediate"
+      },
+      {
+        "skill": "g1574",
+        "min_level": "Intermediate"
+      }
+    ]
+  }
+]

@@ -1,0 +1,27 @@
+[package]
+name = "questline-app"
+description = "Questline desktop app: a gamified, AI-planned learning path"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "questline"
+path = "src/main.rs"
+
+[dependencies]
+questline-core.workspace = true
+questline-llm.workspace = true
+dioxus.workspace = true
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+directories.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+open.workspace = true
+
+[lints]
+workspace = true

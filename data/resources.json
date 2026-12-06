@@ -1,0 +1,226 @@
+[
+  {
+    "id": "c-rust-1",
+    "skill": "c-rust",
+    "title": "The Rust Programming Language (the Book)",
+    "url": "https://doc.rust-lang.org/book/",
+    "minutes": 60
+  },
+  {
+    "id": "c-rust-2",
+    "skill": "c-rust",
+    "title": "Rust by Example",
+    "url": "https://doc.rust-lang.org/rust-by-example/",
+    "minutes": 30
+  },
+  {
+    "id": "c-serde-1",
+    "skill": "c-serde",
+    "title": "Serde documentation",
+    "url": "https://serde.rs/",
+    "minutes": 20
+  },
+  {
+    "id": "c-tokio-1",
+    "skill": "c-tokio",
+    "title": "Tokio tutorial",
+    "url": "https://tokio.rs/tokio/tutorial",
+    "minutes": 40
+  },
+  {
+    "id": "c-tokio-2",
+    "skill": "c-tokio",
+    "title": "Asynchronous Programming in Rust",
+    "url": "https://rust-lang.github.io/async-book/",
+    "minutes": 40
+  },
+  {
+    "id": "c-axum-1",
+    "skill": "c-axum",
+    "title": "axum documentation",
+    "url": "https://docs.rs/axum/latest/axum/",
+    "minutes": 30
+  },
+  {
+    "id": "c-sqlx-1",
+    "skill": "c-sqlx",
+    "title": "SQLx README and examples",
+    "url": "https://github.com/launchbadge/sqlx",
+    "minutes": 20
+  },
+  {
+    "id": "c-elixir-1",
+    "skill": "c-elixir",
+    "title": "Elixir getting started guide",
+    "url": "https://hexdocs.pm/elixir/introduction.html",
+    "minutes": 40
+  },
+  {
+    "id": "g7-1",
+    "skill": "g7",
+    "title": "MDN JavaScript Guide",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide",
+    "minutes": 40
+  },
+  {
+    "id": "g9-1",
+    "skill": "g9",
+    "title": "React: Quick Start",
+    "url": "https://react.dev/learn",
+    "minutes": 30
+  },
+  {
+    "id": "g13-1",
+    "skill": "g13",
+    "title": "Docker: Get started",
+    "url": "https://docs.docker.com/get-started/",
+    "minutes": 30
+  },
+  {
+    "id": "g14-1",
+    "skill": "g14",
+    "title": "PostgreSQL tutorial",
+    "url": "https://www.postgresql.org/docs/current/tutorial.html",
+    "minutes": 40
+  },
+  {
+    "id": "g17-1",
+    "skill": "g17",
+    "title": "AWS: Getting started resource center",
+    "url": "https://aws.amazon.com/getting-started/",
+    "minutes": 30
+  },
+  {
+    "id": "g22-1",
+    "skill": "g22",
+    "title": "MDN: Learn CSS",
+    "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Styling_basics",
+    "minutes": 40
+  },
+  {
+    "id": "g26-1",
+    "skill": "g26",
+    "title": "The TypeScript Handbook",
+    "url": "https://www.typescriptlang.org/docs/handbook/intro.html",
+    "minutes": 40
+  },
+  {
+    "id": "g33-1",
+    "skill": "g33",
+    "title": "Node.js: Learn",
+    "url": "https://nodejs.org/en/learn/getting-started/introduction-to-nodejs",
+    "minutes": 30
+  },
+  {
+    "id": "g75-1",
+    "skill": "g75",
+    "title": "The Python Tutorial",
+    "url": "https://docs.python.org/3/tutorial/",
+    "minutes": 40
+  },
+  {
+    "id": "g88-1",
+    "skill": "g88",
+    "title": "Kubernetes basics tutorial",
+    "url": "https://kubernetes.io/docs/tutorials/kubernetes-basics/",
+    "minutes": 40
+  },
+  {
+    "id": "g92-1",
+    "skill": "g92",
+    "title": "PostgreSQL tutorial: the SQL language",
+    "url": "https://www.postgresql.org/docs/current/tutorial-sql.html",
+    "minutes": 30
+  },
+  {
+    "id": "g97-1",
+    "skill": "g97",
+    "title": "GNU Bash manual",
+    "url": "https://www.gnu.org/software/bash/manual/",
+    "minutes": 30
+  },
+  {
+    "id": "g113-1",
+    "skill": "g113",
+    "title": "Next.js: Learn",
+    "url": "https://nextjs.org/learn",
+    "minutes": 40
+  },
+  {
+    "id": "g129-1",
+    "skill": "g129",
+    "title": "Tailwind CSS documentation",
+    "url": "https://tailwindcss.com/docs",
+    "minutes": 20
+  },
+  {
+    "id": "g152-1",
+    "skill": "g152",
+    "title": "Terraform: Get started tutorials",
+    "url": "https://developer.hashicorp.com/terraform/tutorials",
+    "minutes": 40
+  },
+  {
+    "id": "g177-1",
+    "skill": "g177",
+    "title": "Docker: Get started",
+    "url": "https://docs.docker.com/get-started/",
+    "minutes": 30
+  },
+  {
+    "id": "g204-1",
+    "skill": "g204",
+    "title": "The Linux command line (Ubuntu tutorial)",
+    "url": "https://ubuntu.com/tutorials/command-line-for-beginners",
+    "minutes": 30
+  },
+  {
+    "id": "g558-1",
+    "skill": "g558",
+    "title": "OpenAI API quickstart",
+    "url": "https://platform.openai.com/docs/quickstart",
+    "minutes": 20
+  },
+  {
+    "id": "g559-1",
+    "skill": "g559",
+    "title": "Anthropic: Prompt engineering overview",
+    "url": "https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/overview",
+    "minutes": 30
+  },
+  {
+    "id": "g1183-1",
+    "skill": "g1183",
+    "title": "GitHub Actions: Quickstart",
+    "url": "https://docs.github.com/en/actions/writing-workflows/quickstart",
+    "minutes": 20
+  },
+  {
+    "id": "g1319-1",
+    "skill": "g1319",
+    "title": "Anthropic: Contextual retrieval",
+    "url": "https://www.anthropic.com/news/contextual-retrieval",
+    "minutes": 20
+  },
+  {
+    "id": "g612-1",
+    "skill": "g612",
+    "title": "LangChain: Introduction",
+    "url": "https://python.langchain.com/docs/introduction/",
+    "minutes": 30
+  },
+  {
+    "id": "g1336-1",
+    "skill": "g1336",
+    "title": "Anthropic: Building effective agents",
+    "url": "https://www.anthropic.com/engineering/building-effective-agents",
+    "minutes": 20
+  },
+  {
+    "id": "g1574-1",
+    "skill": "g1574",
+    "title": "Anthropic: Building effective agents",
+    "url": "https://www.anthropic.com/engineering/building-effective-agents",
+    "minutes": 20
+  }
+]
