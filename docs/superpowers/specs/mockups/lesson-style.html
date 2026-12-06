@@ -1,0 +1,67 @@
+<h2>What happens when you tap a lesson?</h2>
+<p class="subtitle">Same lesson in both: "Ownership & borrowing" for a Python dev. The choice is whether the app teaches inside itself or mostly sends you out to a resource.</p>
+
+<style>
+  .ph{max-width:300px;margin:0 auto;border:2px solid #e5e7eb;border-radius:18px;padding:12px;background:#fff;font-size:12px}
+  .top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .top .x{color:#9ca3af}
+  .pb{flex:1;height:10px;background:#e5e7eb;border-radius:5px;overflow:hidden}
+  .pb i{display:block;height:100%;background:#22c55e}
+  .bubble{background:#f5f3ff;border-radius:10px;padding:8px 10px;margin-bottom:8px}
+  .code{font-family:ui-monospace,monospace;background:#111827;color:#e5e7eb;border-radius:8px;padding:8px;font-size:11px;white-space:pre;margin-bottom:8px;line-height:1.4}
+  .q{font-weight:700;margin:6px 0}
+  .ans{border:2px solid #e5e7eb;border-radius:10px;padding:7px 9px;margin:5px 0;box-shadow:0 2px 0 #e5e7eb}
+  .ans.ok{border-color:#22c55e;background:#f0fdf4}
+  .btn{display:block;text-align:center;background:#22c55e;color:#fff;font-weight:700;padding:9px;border-radius:10px;box-shadow:0 3px 0 #15803d;margin-top:8px}
+  .btn.blue{background:#3b82f6;box-shadow:0 3px 0 #1d4ed8}
+  .res{border:2px solid #e5e7eb;border-radius:10px;padding:10px;margin-bottom:8px}
+  .res b{display:block;font-size:13px}
+  .m{color:#6b7280;font-size:11px}
+  .tag{display:inline-block;background:#fef3c7;color:#92400e;border-radius:999px;padding:2px 8px;font-size:10px;font-weight:700;margin-bottom:6px}
+</style>
+
+<div class="cards">
+
+  <div class="card" data-choice="inapp" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:12px;background:#f9fafb">
+      <div class="ph">
+        <div class="top"><span class="x">✕</span><div class="pb"><i style="width:40%"></i></div><span>❤️ 3</span></div>
+        <span class="tag">🐍 YOU KNOW THIS FROM PYTHON</span>
+        <div class="bubble">In Python, <code>b = a</code> makes two names for one list. In Rust, <code>let b = a;</code> <b>moves</b> ownership, and <code>a</code> can't be used anymore.</div>
+        <div class="code">let a = vec![1, 2];
+let b = a;
+println!("{:?}", a); // ❌ error</div>
+        <div class="q">Why doesn't this compile?</div>
+        <div class="ans">Vec isn't printable</div>
+        <div class="ans ok">✓ a was moved into b</div>
+        <div class="ans">Missing mut</div>
+        <div class="btn">CONTINUE</div>
+        <div class="m" style="text-align:center;margin-top:6px">📖 Go deeper: Rust Book ch.4 ↗</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A · Bite-size lesson in the app</h3>
+      <p>The AI writes 3–5 short cards that build on what you already know, mixed with quiz questions, like Duolingo. A trusted resource link sits at the bottom for going deeper. Feels more like a real app, keeps you inside it, and the AI's work shows on every screen. It needs more LLM output per lesson, so we'd generate lessons when you open them and cache them.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="linkout" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:12px;background:#f9fafb">
+      <div class="ph">
+        <div class="top"><span class="x">✕</span><div class="pb"><i style="width:0%"></i></div></div>
+        <div style="font-size:15px;font-weight:800;margin-bottom:4px">Ownership &amp; borrowing</div>
+        <div class="m" style="margin-bottom:8px">~15 min · Unit 1, lesson 3</div>
+        <div class="bubble">Why this matters for you: Python's garbage collector hid this. Rust makes you think about it.</div>
+        <div class="res"><b>📖 The Rust Book, ch.4</b><span class="m">Read sections 4.1–4.2 · 10 min</span></div>
+        <div class="res"><b>▶️ Video: Ownership in 10 min</b><span class="m">Optional</span></div>
+        <div class="btn blue">I'VE READ IT → TAKE QUIZ</div>
+        <div class="m" style="text-align:center;margin-top:6px">5 questions · pass with 4/5 for +20 XP</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B · Read outside, then a quiz</h3>
+      <p>The app picks the resource and explains why it matters for you. You read it elsewhere, then come back for a quiz. Simpler and cheaper to build, but you leave the app, so it feels less like a game.</p>
+    </div>
+  </div>
+
+</div>

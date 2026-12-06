@@ -1,0 +1,90 @@
+<h2>Which home screen feels right for your app?</h2>
+<p class="subtitle">Example user: a Python dev whose goal is "Rust backend developer". The top bar is the same in all three: streak, XP, level, and progress toward the goal. Click the one you like, or say what to mix.</p>
+
+<style>
+  .bar{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#1f2937;color:#fff;border-radius:8px;font-size:13px;margin-bottom:10px}
+  .bar b{color:#facc15}
+  .goal{font-size:12px;color:#6b7280;margin:-4px 0 10px}
+  .prog{height:8px;background:#e5e7eb;border-radius:4px;overflow:hidden;margin-bottom:12px}
+  .prog i{display:block;height:100%;width:32%;background:#22c55e}
+  .path{display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0}
+  .node{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;text-align:center;line-height:1.1;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+  .done{background:#22c55e}.cur{background:#3b82f6;outline:4px solid #bfdbfe}.lock{background:#d1d5db;color:#6b7280}.skip{background:#a855f7}
+  .unit{width:100%;background:#eef2ff;border-radius:6px;padding:5px 8px;font-size:11px;font-weight:700;color:#3730a3}
+  .tree{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;justify-items:center;padding:6px 0}
+  .today{border:2px solid #3b82f6;border-radius:10px;padding:12px;margin-bottom:10px}
+  .today h4{margin:0 0 4px;font-size:15px}
+  .row{display:flex;gap:6px;flex-wrap:wrap;font-size:11px;margin:6px 0}
+  .chip{background:#f3f4f6;border-radius:999px;padding:3px 8px}
+  .btn{display:inline-block;background:#22c55e;color:#fff;font-weight:700;padding:8px 14px;border-radius:8px;font-size:13px;box-shadow:0 3px 0 #15803d}
+  .mini{font-size:11px;color:#6b7280}
+</style>
+
+<div class="cards">
+
+  <div class="card" data-choice="a" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:12px">
+      <div class="bar"><span>🔥 6-day streak</span><span><b>⚡ 840 XP</b></span><span>Lv 4</span></div>
+      <div class="goal">Goal: Rust backend dev · 32% · ~19h left</div>
+      <div class="prog"><i></i></div>
+      <div class="path">
+        <div class="unit">Unit 1 · Rust basics</div>
+        <div class="node done" style="margin-left:-60px">Syntax ✓</div>
+        <div class="node skip" style="margin-left:20px">Types<br>skipped</div>
+        <div class="node cur" style="margin-left:70px">Owner-<br>ship</div>
+        <div class="node lock" style="margin-left:10px">🔒</div>
+        <div class="unit">Unit 2 · Async + Tokio</div>
+        <div class="node lock" style="margin-left:-50px">🔒</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A · Winding path</h3>
+      <p>Closest to Duolingo. One winding trail of lessons grouped into units, one per skill gap. Purple nodes are lessons the AI skipped because you already know the topic from another language. Tap the glowing node to start.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="b" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:12px">
+      <div class="bar"><span>🔥 6</span><span><b>⚡ 840 XP</b></span><span>Lv 4</span></div>
+      <div class="goal">Goal: Rust backend dev · 32%</div>
+      <div class="prog"><i></i></div>
+      <div class="tree">
+        <div class="node done">Rust</div>
+        <div class="node done">Cargo</div>
+        <div class="node skip">SQL<br>known</div>
+        <div class="node cur">Owner-<br>ship</div>
+        <div class="node lock">Tokio</div>
+        <div class="node lock">Axum</div>
+        <div class="node lock">gRPC</div>
+        <div class="node lock">Docker</div>
+        <div class="node lock">🏁</div>
+      </div>
+      <div class="mini" style="text-align:center">Lines show which skill unlocks which</div>
+    </div>
+    <div class="card-body">
+      <h3>B · Skill tree</h3>
+      <p>Like an RPG skill tree. Shows the whole gap at once, and you can work on skills in any order once they're unlocked. Gives you more freedom, but a weaker "just do the next thing" pull.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="c" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:12px">
+      <div class="bar"><span>🔥 6-day streak</span><span><b>⚡ 840 XP</b></span><span>Lv 4</span></div>
+      <div class="today">
+        <div class="mini">TODAY · 15 min</div>
+        <h4>Ownership &amp; borrowing</h4>
+        <div class="row"><span class="chip">📖 Rust Book ch.4 · 8m</span><span class="chip">🧠 5-question quiz</span></div>
+        <div class="mini">"Think of it like Python refs, except the compiler tracks who owns them…"</div>
+        <div style="margin-top:8px"><span class="btn">START LESSON</span></div>
+      </div>
+      <div class="mini">Up next: Lifetimes · Traits · Tokio basics</div>
+      <div class="prog" style="margin-top:8px"><i></i></div>
+      <div class="mini">32% to Rust backend dev · ~19h left · on track for Dec 20</div>
+    </div>
+    <div class="card-body">
+      <h3>C · Today card</h3>
+      <p>Built around the daily habit. One big "today's lesson" card that fits a short daily slot, with the full path tucked into another tab. Best for streaks, but less of a wow on first look.</p>
+    </div>
+  </div>
+
+</div>

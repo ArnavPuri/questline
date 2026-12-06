@@ -1,0 +1,6 @@
+/target
+.superpowers/
+*.db
+*.sqlite
+.env
+.DS_Store
