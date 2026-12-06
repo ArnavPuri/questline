@@ -64,7 +64,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** three crates: `questline-core` (no IO), `questline-llm` (`Planner` trait, Claude client, resilient wrapper with offline fallback), `questline-app` (Dioxus UI and SQLite).
 - **Why:** every rule is unit-tested in isolation, the fallback path is just another `Planner`, and the UI never knows which planner answered except through a `source` field. Trade-off: more crates and wiring for a small app.
 - **Agent's role:** the agent proposed the split during design; I approved the design and the plan, and the agent built the crates task by task with tests first.
-- **Commits:** `e35e385`, `6ab8370`, `b86ab16`, `90c9d83`
+- **Commits:** `e35e385`, `6ab8370`, `b86ab16`, `90c9d83`, `e5f31b7`
 - **Looking back:** Same choice; it made the failure modes easy to test with a mock planner. With more time I'd share one `Planned` result type across the UI too.
 
 ### D6. Support custom and free-form skills beyond the starter graph
@@ -88,7 +88,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** start with 1 freeze, hold at most 2, earn one at every 7-day multiple. A freeze covers one missed day automatically. A lost streak resets to 0 but never touches XP or progress. No hearts: a failed quiz can simply be retried.
 - **Why:** keeps the pull of a streak while making a return after a missed day feel welcome (the app shows a welcome-back screen). Trade-off: less pressure than a strict streak.
 - **Agent's role:** the agent proposed the freeze rules and wrote them test-first, including a clock that moves backwards; I asked for habit-building UX to be core.
-- **Commits:** `2d5a6a8`, `8829cfb`, `082cf64`
+- **Commits:** `2d5a6a8`, `8829cfb`, `082cf64`, `e5f31b7`
 - **Looking back:** Same choice; the welcome-back screen is the part I'd user-test first.
 
 ### D4. Curated resource ids only: the LLM never writes URLs
