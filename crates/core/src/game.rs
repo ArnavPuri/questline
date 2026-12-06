@@ -131,7 +131,7 @@ impl GameState {
                 1
             };
             self.last_active = Some(today);
-            if self.streak % FREEZE_EVERY == 0 {
+            if self.streak.is_multiple_of(FREEZE_EVERY) {
                 self.freezes = (self.freezes + 1).min(MAX_FREEZES);
             }
         }
