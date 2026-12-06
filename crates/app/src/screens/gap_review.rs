@@ -4,8 +4,20 @@ use dioxus::prelude::*;
 use questline_core::gap::order_after_ancestors;
 use questline_core::{Gap, GapOrigin, SkillRef, free_form};
 
+use questline_core::Roadmap;
+
+use crate::components::PlanDiffModal;
 use crate::routes::Route;
-use crate::state::use_app;
+use crate::state::{rebuild_roadmap, use_app};
+
+/// A re-plan waiting for the learner to apply or cancel it.
+#[derive(Clone, PartialEq)]
+struct Pending {
+    before: Roadmap,
+    after: Roadmap,
+    gaps: Vec<Gap>,
+    error: Option<String>,
+}
 
 /// The tag shown on a gap chip, and its CSS modifier.
 fn tag(gap: &Gap) -> (&'static str, &'static str) {
@@ -24,6 +36,8 @@ pub fn GapReview() -> Element {
     let nav = use_navigator();
     let mut gaps = use_signal(|| app.gaps.peek().clone());
     let mut query = use_signal(String::new);
+    let mut pending = use_signal(|| None::<Pending>);
+    let mut computing = use_signal(|| false);
     let catalog = app.catalog.clone();
 
     let goal_title = app
@@ -63,10 +77,57 @@ pub fn GapReview() -> Element {
     let confirm = {
         let app = app.clone();
         move |_| {
-            let mut stored = app.gaps;
-            stored.set(gaps());
+            let before = app.roadmap.peek().clone();
+            let Some(before) = before else {
+                let mut stored = app.gaps;
+                stored.set(gaps());
+                app.persist();
+                nav.push(Route::Building {});
+                return;
+            };
+            let app = app.clone();
+            spawn(async move {
+                computing.set(true);
+                let planned = rebuild_roadmap(app.clone(), gaps()).await;
+                computing.set(false);
+                pending.set(Some(Pending {
+                    before,
+                    after: planned.value,
+                    gaps: gaps(),
+                    error: planned.error.map(|e| {
+                        format!("Claude was unavailable ({e}), so new units use the built-in plan.")
+                    }),
+                }));
+            });
+        }
+    };
+
+    let apply = {
+        let app = app.clone();
+        move |_| {
+            let Some(p) = pending() else { return };
+            for unit in p
+                .before
+                .units
+                .iter()
+                .filter(|u| !p.after.units.iter().any(|a| a.skill == u.skill))
+            {
+                if let Err(e) = app
+                    .store
+                    .clear_lesson_cache_for_skill(&app.catalog.key(&unit.skill))
+                {
+                    eprintln!("questline: couldn't clear lesson cache: {e}");
+                }
+            }
+            let mut stored_gaps = app.gaps;
+            stored_gaps.set(p.gaps);
+            let mut roadmap = app.roadmap;
+            roadmap.set(Some(p.after));
+            let mut last_error = app.last_error;
+            last_error.set(p.error);
             app.persist();
-            nav.push(Route::Building {});
+            pending.set(None);
+            nav.push(Route::Path {});
         }
     };
 
@@ -134,11 +195,16 @@ pub fn GapReview() -> Element {
                 }
                 div { class: "actions",
                     button { class: "btn ghost", onclick: move |_| { nav.push(Route::Onboarding {}); }, "Edit profile" }
-                    button { class: "btn primary big", onclick: confirm,
-                        if has_roadmap { "Update my path" } else { "Build my path" }
+                    button { class: "btn primary big", disabled: computing(), onclick: confirm,
+                        if computing() { span { class: "spinner small" } " Planning changes…" }
+                        else if has_roadmap { "Update my path" } else { "Build my path" }
                     }
                 }
             }
+        }
+        if let Some(p) = pending() {
+            PlanDiffModal { before: p.before, after: p.after, note: p.error,
+                on_apply: apply, on_cancel: move |_| pending.set(None) }
         }
     }
 }

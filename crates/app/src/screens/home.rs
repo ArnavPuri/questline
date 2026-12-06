@@ -2,6 +2,8 @@
 
 use dioxus::prelude::*;
 
+use questline_core::DayCheck;
+
 use crate::routes::Route;
 use crate::state::use_app;
 
@@ -15,7 +17,10 @@ pub fn Home() -> Element {
         } else if app.roadmap.peek().is_none() {
             Route::GapReview {}
         } else {
-            Route::Path {}
+            match app.run_day_check() {
+                DayCheck::FreezeUsed { .. } | DayCheck::StreakLost { .. } => Route::WelcomeBack {},
+                _ => Route::Path {},
+            }
         };
         nav.replace(target);
     });

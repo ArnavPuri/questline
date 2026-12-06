@@ -7,7 +7,7 @@ use std::sync::Arc;
 use chrono::{Duration, Local, NaiveDate};
 use dioxus::prelude::*;
 use questline_core::{
-    GameState, Gap, Goal, GoalKind, LessonContent, LessonId, Profile, Progress, Roadmap,
+    DayCheck, GameState, Gap, Goal, GoalKind, LessonContent, LessonId, Profile, Progress, Roadmap,
     SkillCatalog, merge_new_units, new_gap_skills, resources_for,
 };
 use questline_llm::{ClaudePlanner, LessonRequest, PlanRequest, Planned, ResilientPlanner};
@@ -66,6 +66,8 @@ pub struct AppState {
     pub corrupt: Signal<Option<String>>,
     /// Lessons Claude is writing right now.
     pub writing: Signal<HashSet<LessonId>>,
+    /// The result of the last streak check, shown on the welcome-back screen.
+    pub day_check: Signal<Option<DayCheck>>,
 }
 
 impl AppState {
@@ -113,6 +115,7 @@ impl AppState {
             save_error: Signal::new(open_error),
             corrupt: Signal::new(corrupt),
             writing: Signal::new(HashSet::new()),
+            day_check: Signal::new(None),
         }
     }
 
@@ -153,6 +156,17 @@ impl AppState {
             eprintln!("questline: save failed: {e}");
             save_error.set(Some(format!("Couldn't save your progress: {e}")));
         }
+    }
+
+    /// Checks the streak for today, saves, and remembers the result.
+    pub fn run_day_check(&self) -> DayCheck {
+        let today = self.today();
+        let mut game = self.game;
+        let check = game.write().on_app_open(today);
+        let mut day_check = self.day_check;
+        day_check.set(Some(check));
+        self.persist();
+        check
     }
 
     /// Deletes all saved data and returns to a fresh start.
