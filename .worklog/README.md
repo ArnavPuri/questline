@@ -35,45 +35,25 @@ The first command should list the commits for that decision. The second should s
 
 | | |
 |---|---|
-| Stack you built in | |
-| Interface (API, CLI, UI, other) | |
+| Stack you built in | Rust (Dioxus desktop, Tokio, reqwest, rusqlite) |
+| Interface (API, CLI, UI, other) | Desktop UI |
 | Coding agent(s) and model(s) | |
-| LLM used in the agent feature | |
+| LLM used in the agent feature | Claude (claude-opus-5-5) via the Messages API |
 | Extensions built, if any | |
 
 ## Decisions
 
-Copy the block below once per decision.
-
-### D1. Title of the decision
-
-- **When:** day 1, 2, 3, 4 or 5
-- **Area:** for example architecture, data, testing, tooling, interface, agent setup
-- **Context:** what problem or question you faced
-- **Options considered:** the alternatives you weighed, at least two
-- **Choice:** what you went with
-- **Why:** the reasons, including trade-offs you accepted
-- **Agent's role:** what you asked your coding agent to do here, and where you steered, corrected or overruled it
-- **Commits:** short hashes of the commits tagged `Decision: D1`, filled in as you go
-- **Looking back:** would you decide the same way? What would you change with more time?
-
----
-
-### Example
-
-*Delete this example before you submit.*
-
-### D1. Use one shared formatter config instead of editor defaults
+### D2. A pure `core` crate plus a `Planner` trait with a resilient Claude/offline split
 
 - **When:** day 1
-- **Area:** tooling
-- **Context:** files written by the agent and by me were formatted differently, which made diffs noisy.
-- **Options considered:** rely on editor defaults; add a formatter with a config file in the repo.
-- **Choice:** a formatter with a config file, run before every commit.
-- **Why:** clean diffs make the agent's changes easier to review. Trade-off: one extra setup step.
-- **Agent's role:** I asked the agent to add the config and reformat the repo, then checked that only whitespace changed.
-- **Commits:** `a1b2c3d`, `e4f5a6b`
-- **Looking back:** same choice. I'd set it up before the first commit next time.
+- **Area:** architecture
+- **Context:** the agent feature is judged on what happens when the LLM call fails, and the domain rules (gaps, progress, XP, streaks) must be testable without a network or a UI.
+- **Options considered:** one app crate that calls Claude inline; a workspace with a pure domain crate, an LLM crate behind a trait, and a UI crate.
+- **Choice:** three crates: `questline-core` (no IO), `questline-llm` (`Planner` trait, Claude client, resilient wrapper with offline fallback), `questline-app` (Dioxus UI and SQLite).
+- **Why:** every rule is unit-tested in isolation, the fallback path is just another `Planner`, and the UI never knows which planner answered except through a `source` field. Trade-off: more crates and wiring for a small app.
+- **Agent's role:** the agent proposed the split during design; I approved the design and the plan, and the agent built the crates task by task with tests first.
+- **Commits:** filled in as they land
+- **Looking back:**
 
 ## Anything else
 
