@@ -3,6 +3,7 @@
 // Store and state helpers are used by screens added in later tasks.
 #![allow(dead_code)]
 
+mod components;
 mod routes;
 mod screens;
 mod state;

@@ -1,15 +1,16 @@
 //! App-wide state, shared through Dioxus context.
 
+use std::collections::HashSet;
 use std::rc::Rc;
 use std::sync::Arc;
 
 use chrono::{Duration, Local, NaiveDate};
 use dioxus::prelude::*;
 use questline_core::{
-    GameState, Gap, Goal, GoalKind, Profile, Progress, Roadmap, SkillCatalog, merge_new_units,
-    new_gap_skills,
+    GameState, Gap, Goal, GoalKind, LessonContent, LessonId, Profile, Progress, Roadmap,
+    SkillCatalog, merge_new_units, new_gap_skills, resources_for,
 };
-use questline_llm::{ClaudePlanner, PlanRequest, Planned, ResilientPlanner};
+use questline_llm::{ClaudePlanner, LessonRequest, PlanRequest, Planned, ResilientPlanner};
 use serde::{Deserialize, Serialize};
 
 use crate::store::{DocKey, Store, StoreError};
@@ -63,6 +64,8 @@ pub struct AppState {
     pub save_error: Signal<Option<String>>,
     /// Set when saved data couldn't be read: the app offers to start over.
     pub corrupt: Signal<Option<String>>,
+    /// Lessons Claude is writing right now.
+    pub writing: Signal<HashSet<LessonId>>,
 }
 
 impl AppState {
@@ -109,6 +112,7 @@ impl AppState {
             last_error: Signal::new(None),
             save_error: Signal::new(open_error),
             corrupt: Signal::new(corrupt),
+            writing: Signal::new(HashSet::new()),
         }
     }
 
@@ -180,6 +184,16 @@ pub fn use_app() -> AppState {
 /// With one, only gaps that have no unit are planned and then merged in
 /// after their ancestors, so existing units and progress stay untouched.
 pub async fn rebuild_roadmap(app: AppState, gaps: Vec<Gap>) -> Planned<Roadmap> {
+    let existing = app.roadmap.peek().clone();
+    rebuild_from(app, existing, gaps).await
+}
+
+/// `rebuild_roadmap` starting from a given roadmap instead of the saved one.
+pub async fn rebuild_from(
+    app: AppState,
+    existing: Option<Roadmap>,
+    gaps: Vec<Gap>,
+) -> Planned<Roadmap> {
     let profile = app.profile.peek().clone().unwrap_or_default();
     let goal = profile.goal.clone().unwrap_or_else(|| Goal {
         kind: GoalKind::Stack,
@@ -187,7 +201,6 @@ pub async fn rebuild_roadmap(app: AppState, gaps: Vec<Gap>) -> Planned<Roadmap> 
         template_id: None,
         required: Vec::new(),
     });
-    let existing = app.roadmap.peek().clone();
     let Some(existing) = existing else {
         return app
             .planner
@@ -220,4 +233,83 @@ pub async fn rebuild_roadmap(app: AppState, gaps: Vec<Gap>) -> Planned<Roadmap> 
         source: planned.source,
         error: planned.error,
     }
+}
+
+/// The request to write lesson `lesson_idx` of unit `unit_idx`.
+pub fn lesson_request(app: &AppState, unit_idx: usize, lesson_idx: usize) -> Option<LessonRequest> {
+    let roadmap = app.roadmap.peek();
+    let roadmap = roadmap.as_ref()?;
+    let unit = roadmap.units.get(unit_idx)?;
+    let lesson = unit.lessons.get(lesson_idx)?;
+    Some(LessonRequest {
+        profile: app.profile.peek().clone().unwrap_or_default(),
+        unit: unit.clone(),
+        lesson: lesson.clone(),
+        roadmap_source: roadmap.source,
+        resources: resources_for(&app.catalog.key(&unit.skill)),
+    })
+}
+
+/// Where lesson `id` sits in the roadmap, as (unit index, lesson index).
+pub fn lesson_position(roadmap: &Roadmap, id: &LessonId) -> Option<(usize, usize)> {
+    roadmap.units.iter().enumerate().find_map(|(u, unit)| {
+        unit.lessons
+            .iter()
+            .position(|l| &l.id == id)
+            .map(|l| (u, l))
+    })
+}
+
+/// A lesson's content: from the cache, or written now and cached. While a
+/// prefetch for the same lesson is running, waits for it instead of asking
+/// Claude twice.
+pub async fn load_lesson(
+    app: AppState,
+    unit_idx: usize,
+    lesson_idx: usize,
+) -> Option<Planned<LessonContent>> {
+    let req = lesson_request(&app, unit_idx, lesson_idx)?;
+    let id = req.lesson.id.clone();
+    while app.writing.peek().contains(&id) {
+        tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+    }
+    if let Ok(Some((value, source))) = app.store.cached_lesson(&id) {
+        return Some(Planned {
+            value,
+            source,
+            error: None,
+        });
+    }
+    let mut writing = app.writing;
+    writing.write().insert(id.clone());
+    let planned = app.planner.write_lesson(req).await;
+    writing.write().remove(&id);
+    // Only Claude's lessons are cached. Fallbacks are cheap to rebuild, and
+    // not caching them means Claude gets another chance next time.
+    if planned.error.is_none()
+        && let Err(e) = app.store.cache_lesson(&id, &planned.value, planned.source)
+    {
+        eprintln!("questline: couldn't cache lesson: {e}");
+    }
+    Some(planned)
+}
+
+/// Writes and caches a lesson in the background if it isn't cached yet.
+pub fn prefetch_lesson(app: &AppState, unit_idx: usize, lesson_idx: usize) {
+    let Some(req) = lesson_request(app, unit_idx, lesson_idx) else {
+        return;
+    };
+    let cached = app
+        .store
+        .cached_lesson(&req.lesson.id)
+        .ok()
+        .flatten()
+        .is_some();
+    if cached || app.writing.peek().contains(&req.lesson.id) {
+        return;
+    }
+    let app = app.clone();
+    spawn(async move {
+        load_lesson(app, unit_idx, lesson_idx).await;
+    });
 }
