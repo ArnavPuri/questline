@@ -4,6 +4,7 @@
 pub mod diff;
 pub mod game;
 pub mod gap;
+pub mod lesson;
 pub mod profile;
 pub mod progress;
 pub mod roadmap;
@@ -14,6 +15,10 @@ mod test_support;
 pub use diff::{PlanDiff, diff};
 pub use game::{DayCheck, GameState, LessonReward, level_floor, level_for};
 pub use gap::{Gap, GapOrigin, analyze, free_form, match_keywords};
+pub use lesson::{
+    Card, LessonContent, LessonError, QuizQuestion, Resource, fallback_lesson, generic_checkpoint,
+    resource, resources_for,
+};
 pub use profile::{
     Goal, GoalKind, GoalTemplate, KnownSkill, Level, Profile, RequiredSkill, builtin_templates,
 };

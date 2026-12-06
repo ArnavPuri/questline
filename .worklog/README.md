@@ -79,6 +79,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** filled in as they land
 - **Looking back:**
 
+### D4. Curated resource ids only: the LLM never writes URLs
+
+- **When:** day 1
+- **Area:** agent setup
+- **Context:** every lesson links to a resource for going deeper, and LLMs readily invent plausible but dead or wrong links.
+- **Options considered:** let Claude write links; let Claude write links and check them at runtime; a curated list of official docs that Claude picks from by id.
+- **Choice:** `data/resources.json` holds 1–2 official-documentation links for every template skill and its ancestors. Claude's lesson schema has a `resource_id` field, not a URL, and an unknown id simply shows no link.
+- **Why:** no hallucinated links can reach the learner, and the curated list was checked with curl (all 200). Trade-off: free-form skills have no curated resource, so their lessons show none.
+- **Agent's role:** the agent proposed the id-only rule, wrote the list and checked every URL; one URL that returned 403 was replaced.
+- **Commits:** filled in as they land
+- **Looking back:**
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
