@@ -2,6 +2,8 @@
 
 **Built in Rust** (Dioxus desktop app). A learning path for developers who want to go beyond their stack, planned by Claude around what they already know.
 
+**[Watch the demo video](https://youtu.be/pIYYU9BzfBc)** (3 minutes)
+
 ![The home screen: the path, today's progress, your skills and Claude's plan](docs/screenshots/home.png)
 
 Tell Questline what you know and where you want to go: a role, a stack or a project. Then:
@@ -107,3 +109,4 @@ Claude Opus 5.5 handles four calls, each with its own prompt (`crates/llm/src/pr
 - `docs/`: the challenge, design specs, implementation plans, screenshots and demo script.
 - [`.worklog/README.md`](.worklog/README.md): the decision log.
 - `CLAUDE.md`: the rules the coding agent worked under.
+- [`agent-logs/`](agent-logs/README.md): cleaned transcripts of the Claude Code sessions that built this.
