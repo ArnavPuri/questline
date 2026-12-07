@@ -3,7 +3,8 @@
 use std::future::Future;
 
 use questline_core::{
-    Gap, Goal, LessonContent, LessonPlan, Profile, Resource, Roadmap, SkillRef, Source, Unit,
+    Card, Explanation, Gap, Goal, LessonContent, LessonPlan, Profile, QuizQuestion, Resource,
+    Roadmap, SkillRef, Source, Unit,
 };
 
 /// Why a planner call failed. Messages are shown in the offline banner, so
@@ -49,7 +50,20 @@ pub struct LessonRequest {
     pub resources: Vec<Resource>,
 }
 
-/// Something that can plan roadmaps, write lessons and suggest skills.
+/// Everything needed to explain a wrong quiz answer another way.
+#[derive(Clone, Debug)]
+pub struct ExplainRequest {
+    pub profile: Profile,
+    pub skill: SkillRef,
+    pub lesson_title: String,
+    pub cards: Vec<Card>,
+    pub question: QuizQuestion,
+    /// Index of the option the learner chose.
+    pub picked: usize,
+}
+
+/// Something that can plan roadmaps, write lessons, suggest skills and
+/// explain wrong answers.
 pub trait Planner: Send + Sync {
     fn plan_roadmap(
         &self,
@@ -65,4 +79,9 @@ pub trait Planner: Send + Sync {
         &self,
         goal_text: &str,
     ) -> impl Future<Output = Result<Vec<SkillRef>, PlanError>> + Send;
+
+    fn explain(
+        &self,
+        req: &ExplainRequest,
+    ) -> impl Future<Output = Result<Explanation, PlanError>> + Send;
 }

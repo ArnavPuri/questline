@@ -4,11 +4,12 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use questline_core::{
-    LessonContent, LessonKind, Roadmap, SkillCatalog, SkillRef, Source, fallback_lesson,
-    generic_checkpoint, match_keywords, offline_roadmap, validate_and_repair,
+    Explanation, LessonContent, LessonKind, Roadmap, SkillCatalog, SkillRef, Source,
+    fallback_explanation, fallback_lesson, generic_checkpoint, match_keywords, offline_roadmap,
+    validate_and_repair,
 };
 
-use crate::planner::{LessonRequest, PlanRequest, Planner};
+use crate::planner::{ExplainRequest, LessonRequest, PlanRequest, Planner};
 
 /// A result that always has a value, plus who produced it and, when the
 /// fallback ran, why.
@@ -158,6 +159,23 @@ impl<P: Planner> ResilientPlanner<P> {
             Err(e) => Planned::offline(match_keywords(&self.catalog, goal_text), e),
         }
     }
+
+    /// Claude's new explanation of a wrong answer, or the lesson card that
+    /// fits the question best.
+    pub async fn explain(&self, req: ExplainRequest) -> Planned<Explanation> {
+        let attempt = async {
+            let primary = self.primary()?;
+            let explanation = primary.explain(&req).await.map_err(|e| e.to_string())?;
+            explanation
+                .validate()
+                .map_err(|e| format!("Claude's answer was unusable: {e}"))?;
+            Ok::<_, String>(explanation)
+        };
+        match attempt.await {
+            Ok(explanation) => Planned::ai(explanation),
+            Err(e) => Planned::offline(fallback_explanation(&req.cards, &req.question), e),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -174,6 +192,7 @@ mod tests {
         Ok,
         Fail(PlanError),
         InvalidRoadmap,
+        ExplainsWith(&'static str),
     }
 
     struct MockPlanner {
@@ -195,7 +214,7 @@ mod tests {
         async fn plan_roadmap(&self, req: &PlanRequest) -> Result<Roadmap, PlanError> {
             self.calls.fetch_add(1, Ordering::SeqCst);
             match &self.mode {
-                MockMode::Ok => {
+                MockMode::Ok | MockMode::ExplainsWith(_) => {
                     let c = SkillCatalog::builtin();
                     let mut r = offline_roadmap(&c, &req.goal, &req.gaps);
                     r.source = Source::Ai;
@@ -234,6 +253,18 @@ mod tests {
             match &self.mode {
                 MockMode::Fail(e) => Err(fail_copy(e)),
                 _ => Ok(vec![SkillRef::Custom("c-axum".into())]),
+            }
+        }
+
+        async fn explain(&self, _req: &ExplainRequest) -> Result<Explanation, PlanError> {
+            self.calls.fetch_add(1, Ordering::SeqCst);
+            match &self.mode {
+                MockMode::Fail(e) => Err(fail_copy(e)),
+                MockMode::ExplainsWith(text) => Ok(Explanation {
+                    text: (*text).into(),
+                    code: None,
+                }),
+                _ => unreachable!("explain tests set the answer"),
             }
         }
     }
@@ -303,6 +334,18 @@ mod tests {
             lesson,
             roadmap_source: source,
             resources: questline_core::resources_for("c-rust"),
+        }
+    }
+
+    fn explain_request() -> ExplainRequest {
+        let lesson = fallback_lesson("c-rust", LessonKind::CoreConcepts).unwrap();
+        ExplainRequest {
+            profile: python_dev(),
+            skill: SkillRef::Custom("c-rust".into()),
+            lesson_title: "Core concepts".into(),
+            question: lesson.quiz[0].clone(),
+            picked: (lesson.quiz[0].correct + 1) % lesson.quiz[0].options.len(),
+            cards: lesson.cards,
         }
     }
 
@@ -423,6 +466,58 @@ mod tests {
         assert!(
             !l.value.quiz.is_empty(),
             "expected the hand-written c-rust lesson"
+        );
+    }
+
+    #[tokio::test]
+    async fn explanation_from_claude_is_used() {
+        let (p, _) = resilient(MockMode::ExplainsWith("Think of it as a move."), true);
+        let e = p.explain(explain_request()).await;
+        assert_eq!(e.value.text, "Think of it as a move.");
+        assert_eq!((e.source, e.error), (Source::Ai, None));
+    }
+
+    #[tokio::test]
+    async fn failed_explanation_falls_back_to_a_lesson_card() {
+        let req = explain_request();
+        let card = fallback_explanation(&req.cards, &req.question);
+        for e in [
+            PlanError::Timeout,
+            PlanError::Status(529),
+            PlanError::Refusal,
+            PlanError::Truncated,
+            PlanError::Parse("x".into()),
+        ] {
+            let reason = e.to_string();
+            let (p, _) = resilient(MockMode::Fail(e), true);
+            let got = p.explain(req.clone()).await;
+            assert_eq!(
+                (got.source, &got.value),
+                (Source::Offline, &card),
+                "{reason}"
+            );
+            assert!(got.error.is_some(), "{reason}");
+        }
+    }
+
+    #[tokio::test]
+    async fn explanation_with_a_link_or_no_text_is_rejected() {
+        for (text, why) in [("Read https://x.dev", "link"), (" ", "empty")] {
+            let (p, _) = resilient(MockMode::ExplainsWith(text), true);
+            let e = p.explain(explain_request()).await;
+            assert_eq!(e.source, Source::Offline);
+            assert!(e.error.unwrap().contains(why));
+        }
+    }
+
+    #[tokio::test]
+    async fn explanation_with_ai_off_never_calls_claude() {
+        let (p, calls) = resilient(MockMode::ExplainsWith("x"), false);
+        let e = p.explain(explain_request()).await;
+        assert_eq!(calls.load(Ordering::SeqCst), 0);
+        assert_eq!(
+            (e.source, e.error.as_deref()),
+            (Source::Offline, Some("AI is off"))
         );
     }
 

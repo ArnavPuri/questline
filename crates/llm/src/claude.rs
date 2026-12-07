@@ -5,14 +5,15 @@ use std::fmt;
 use std::sync::Arc;
 use std::time::Duration;
 
-use questline_core::{LessonContent, Roadmap, SkillCatalog, SkillRef};
+use questline_core::{Explanation, LessonContent, Roadmap, SkillCatalog, SkillRef};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
-use crate::planner::{LessonRequest, PlanError, PlanRequest, Planner};
+use crate::planner::{ExplainRequest, LessonRequest, PlanError, PlanRequest, Planner};
 use crate::schema::{
-    AiRoadmap, AiSkills, lesson_schema, roadmap_schema, skills_schema, validate_lesson,
+    AiRoadmap, AiSkills, explain_schema, lesson_schema, roadmap_schema, skills_schema,
+    validate_lesson,
 };
 
 const API_URL: &str = "https://api.anthropic.com/v1/messages";
@@ -24,6 +25,7 @@ const RETRY_DELAYS: [Duration; 2] = [Duration::from_secs(1), Duration::from_secs
 const ROADMAP_PROMPT: &str = include_str!("prompts/roadmap.txt");
 const LESSON_PROMPT: &str = include_str!("prompts/lesson.txt");
 const SKILLS_PROMPT: &str = include_str!("prompts/skills.txt");
+const EXPLAIN_PROMPT: &str = include_str!("prompts/explain.txt");
 
 /// Settings for one kind of call.
 struct CallSpec {
@@ -43,6 +45,12 @@ const LESSON_CALL: CallSpec = CallSpec {
     timeout: Duration::from_secs(30),
 };
 const SKILLS_CALL: CallSpec = CallSpec {
+    effort: "low",
+    max_tokens: 2_000,
+    timeout: Duration::from_secs(20),
+};
+
+const EXPLAIN_CALL: CallSpec = CallSpec {
     effort: "low",
     max_tokens: 2_000,
     timeout: Duration::from_secs(20),
@@ -197,6 +205,21 @@ impl ClaudePlanner {
         .to_string()
     }
 
+    fn explain_user(&self, req: &ExplainRequest) -> String {
+        let q = &req.question;
+        json!({
+            "known_skills": self.known_skills(&req.profile),
+            "skill": self.catalog.name(&req.skill),
+            "lesson": req.lesson_title,
+            "cards": req.cards,
+            "question": { "prompt": q.prompt, "options": q.options },
+            "picked": q.options.get(req.picked),
+            "correct": q.options.get(q.correct),
+            "standard_explanation": q.explanation,
+        })
+        .to_string()
+    }
+
     fn skills_user(&self, goal_text: &str) -> String {
         let catalog: Vec<Value> = self
             .catalog
@@ -246,6 +269,16 @@ impl Planner for ClaudePlanner {
             return Err(PlanError::Invalid("no known skill keys".into()));
         }
         Ok(skills)
+    }
+
+    async fn explain(&self, req: &ExplainRequest) -> Result<Explanation, PlanError> {
+        self.call_json(
+            EXPLAIN_PROMPT,
+            self.explain_user(req),
+            explain_schema(),
+            &EXPLAIN_CALL,
+        )
+        .await
     }
 }
 
@@ -382,6 +415,50 @@ mod tests {
             ClaudePlanner::with_key("  ", Arc::new(SkillCatalog::builtin())),
             Err(PlanError::MissingKey)
         ));
+    }
+
+    #[test]
+    fn explain_request_names_the_mistake_and_the_background() {
+        use questline_core::{Card, KnownSkill, Level, Profile, QuizQuestion};
+        let planner =
+            ClaudePlanner::with_key("test-value", Arc::new(SkillCatalog::builtin())).unwrap();
+        let mut req = ExplainRequest {
+            profile: Profile {
+                known: vec![KnownSkill {
+                    skill: SkillRef::Graph(75),
+                    level: Level::Expert,
+                    years: 6.0,
+                }],
+                ..Profile::default()
+            },
+            skill: SkillRef::Custom("c-rust".into()),
+            lesson_title: "Ownership".into(),
+            cards: vec![Card {
+                heading: "One owner".into(),
+                body: "b".into(),
+                bridge: None,
+                code: None,
+            }],
+            question: QuizQuestion {
+                prompt: "What happens?".into(),
+                options: vec!["Runtime panic".into(), "Compile error".into()],
+                correct: 1,
+                explanation: "s moved".into(),
+            },
+            picked: 0,
+        };
+        let v: Value = serde_json::from_str(&planner.explain_user(&req)).unwrap();
+        assert_eq!(v["picked"], "Runtime panic");
+        assert_eq!(v["correct"], "Compile error");
+        assert_eq!(v["known_skills"][0]["name"], "Python");
+        assert_eq!(v["skill"], "Rust");
+        assert_eq!(v["lesson"], "Ownership");
+        assert_eq!(v["cards"][0]["heading"], "One owner");
+        assert_eq!(v["question"]["prompt"], "What happens?");
+        assert_eq!(v["standard_explanation"], "s moved");
+        req.picked = 9; // must not panic
+        let v: Value = serde_json::from_str(&planner.explain_user(&req)).unwrap();
+        assert!(v["picked"].is_null());
     }
 
     #[test]

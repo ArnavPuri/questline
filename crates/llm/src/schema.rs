@@ -197,6 +197,13 @@ pub fn skills_schema() -> Value {
     }))
 }
 
+pub fn explain_schema() -> Value {
+    object(json!({
+        "text": { "type": "string" },
+        "code": nullable_string(),
+    }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -207,6 +214,7 @@ mod tests {
     const ROADMAP_OK: &str = include_str!("../tests/fixtures/roadmap_ok.json");
     const ROADMAP_BAD_SKILL: &str = include_str!("../tests/fixtures/roadmap_bad_skill.json");
     const LESSON_OK: &str = include_str!("../tests/fixtures/lesson_ok.json");
+    const EXPLAIN_OK: &str = include_str!("../tests/fixtures/explain_ok.json");
     const LESSON_BAD_QUIZ: &str = include_str!("../tests/fixtures/lesson_bad_quiz.json");
 
     fn rust_gaps(c: &SkillCatalog) -> Vec<questline_core::Gap> {
@@ -275,6 +283,14 @@ mod tests {
                 .unwrap()
                 .starts_with("From Python:")
         );
+    }
+
+    #[test]
+    fn explain_fixture_parses_and_validates() {
+        let e: questline_core::Explanation = parse(EXPLAIN_OK);
+        assert!(e.text.starts_with("You expected a crash"));
+        assert!(e.code.as_deref().is_some_and(|c| c.contains("s.clone()")));
+        assert_eq!(e.validate(), Ok(()));
     }
 
     #[test]
@@ -353,5 +369,10 @@ mod tests {
         assert_closed(&roadmap_schema(), "roadmap");
         assert_closed(&lesson_schema(), "lesson");
         assert_closed(&skills_schema(), "skills");
+        assert_closed(&explain_schema(), "explain");
+        assert_eq!(
+            explain_schema()["required"],
+            serde_json::json!(["code", "text"])
+        );
     }
 }

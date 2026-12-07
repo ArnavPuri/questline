@@ -7,5 +7,5 @@ pub mod resilient;
 pub mod schema;
 
 pub use claude::ClaudePlanner;
-pub use planner::{LessonRequest, PlanError, PlanRequest, Planner};
+pub use planner::{ExplainRequest, LessonRequest, PlanError, PlanRequest, Planner};
 pub use resilient::{Planned, ResilientPlanner};

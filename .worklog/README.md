@@ -138,6 +138,17 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** the agent reviewed the product, found the gap and proposed options; I picked the home panel with growing skills. The agent found the goal-change case while planning.
 - **Commits:** see `git log --grep="Decision: D8"`
 
+### D9. A tutor call on wrong answers, with the lesson itself as the fallback
+
+- **When:** day 2
+- **Area:** agent setup
+- **Context:** Claude stopped adapting once the path was built: everyone who got a question wrong saw the same fixed explanation.
+- **Options considered:** a free chat box; AI-written review lessons after a failed quiz; one "Explain it differently" call per wrong answer.
+- **Choice:** a fourth structured call that gets the option picked, the correct one, the lesson's cards and the learner's skills. If it fails, the app shows the lesson card that shares the most words with the question, says why, and offers a retry.
+- **Why:** it helps at the moment of confusion, it is small enough to validate, and the fallback is useful and needs no network. Review lessons would have changed the roadmap and progress rules two days before the deadline. Trade-off: no follow-up questions.
+- **Agent's role:** the agent proposed three directions and recommended this one with the home panel; I chose it. The agent wrote it test-first.
+- **Commits:** see `git log --grep="Decision: D9"`
+
 ## Anything else
 
 - **Limitations:** macOS was the main test platform. Hand-written fallback lessons exist only for Rust, Tokio and Axum; other skills get a checkpoint lesson with a curated link when Claude is unavailable. Free-form skills have no curated resources.

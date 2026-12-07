@@ -20,8 +20,8 @@ pub use gap::{Gap, GapOrigin, analyze, free_form, match_keywords};
 pub use growth::{SkillRow, SkillStatus, bank_removed_skills, grown_profile, skill_rows};
 pub use history::{DayMark, last_week};
 pub use lesson::{
-    Card, LessonContent, LessonError, QuizQuestion, Resource, fallback_lesson, generic_checkpoint,
-    resource, resources_for,
+    Card, Explanation, ExplanationError, LessonContent, LessonError, QuizQuestion, Resource,
+    fallback_explanation, fallback_lesson, generic_checkpoint, resource, resources_for,
 };
 pub use profile::{
     Goal, GoalKind, GoalTemplate, KnownSkill, Level, Profile, RequiredSkill, builtin_templates,

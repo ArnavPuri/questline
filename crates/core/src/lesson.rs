@@ -3,6 +3,8 @@
 //! Lessons link to resources by id only. The LLM picks an id from
 //! `data/resources.json` and never writes a URL; an unknown id shows no link.
 
+use std::cmp::Reverse;
+use std::collections::HashSet;
 use std::sync::LazyLock;
 
 use serde::{Deserialize, Serialize};
@@ -74,6 +76,80 @@ impl LessonContent {
             None => Ok(()),
         }
     }
+}
+
+/// A second explanation of a quiz question the learner got wrong.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Explanation {
+    pub text: String,
+    pub code: Option<String>,
+}
+
+#[derive(Debug, PartialEq, Eq, thiserror::Error)]
+pub enum ExplanationError {
+    #[error("the explanation is empty")]
+    Empty,
+    #[error("the explanation contains a link")]
+    Url,
+}
+
+impl Explanation {
+    /// Rejects an empty explanation and any link: links come only from the
+    /// curated list.
+    pub fn validate(&self) -> Result<(), ExplanationError> {
+        let text = self.text.trim().to_lowercase();
+        if text.is_empty() {
+            return Err(ExplanationError::Empty);
+        }
+        if ["http://", "https://", "www."]
+            .iter()
+            .any(|u| text.contains(u))
+        {
+            return Err(ExplanationError::Url);
+        }
+        Ok(())
+    }
+}
+
+/// The explanation shown when Claude can't write one: the teaching card that
+/// shares the most words with the question, or the question's own
+/// explanation when there are no cards.
+pub fn fallback_explanation(cards: &[Card], question: &QuizQuestion) -> Explanation {
+    let answer = question
+        .options
+        .get(question.correct)
+        .map_or("", String::as_str);
+    let wanted = key_words([&question.prompt, answer, &question.explanation]);
+    let shared = |c: &Card| {
+        key_words([&c.heading, &c.body, c.code.as_deref().unwrap_or("")])
+            .intersection(&wanted)
+            .count()
+    };
+    cards
+        .iter()
+        .enumerate()
+        .max_by_key(|(i, c)| (shared(c), Reverse(*i)))
+        .map_or_else(
+            || Explanation {
+                text: question.explanation.clone(),
+                code: None,
+            },
+            |(_, c)| Explanation {
+                text: format!("{}: {}", c.heading, c.body),
+                code: c.code.clone(),
+            },
+        )
+}
+
+/// Lowercase words of four letters or more; shorter ones say little about
+/// the topic.
+fn key_words<const N: usize>(texts: [&str; N]) -> HashSet<String> {
+    texts
+        .iter()
+        .flat_map(|t| t.split(|c: char| !c.is_alphanumeric()))
+        .filter(|w| w.chars().count() >= 4)
+        .map(str::to_lowercase)
+        .collect()
 }
 
 /// A curated link to official documentation.
@@ -150,7 +226,6 @@ mod tests {
     use super::*;
     use crate::profile::builtin_templates;
     use crate::skill::SkillCatalog;
-    use std::collections::HashSet;
 
     #[test]
     fn every_template_skill_has_a_resource() {
@@ -225,6 +300,71 @@ mod tests {
         assert!(content.cards[0].body.starts_with("Run a container."));
         assert!(content.is_checkpoint());
         assert_eq!(content.resource_id, Some(res[0].id.clone()));
+    }
+
+    fn card(heading: &str, body: &str) -> Card {
+        Card {
+            heading: heading.into(),
+            body: body.into(),
+            bridge: None,
+            code: Some(format!("// {heading}")),
+        }
+    }
+
+    fn question() -> QuizQuestion {
+        QuizQuestion {
+            prompt: "Why can't you push while `first` borrows the vector?".into(),
+            options: vec!["It is too long".into(), "A shared borrow is live".into()],
+            correct: 1,
+            explanation: "Mutable and shared borrows can't overlap.".into(),
+        }
+    }
+
+    #[test]
+    fn fallback_explanation_picks_the_card_about_the_question() {
+        let cards = [
+            card("Owners", "Every value has one owner."),
+            card("Borrowing", "A shared borrow stops a mutable borrow."),
+            card("Dropping", "Values are freed at the end of scope."),
+        ];
+        let e = fallback_explanation(&cards, &question());
+        assert_eq!(e.text, "Borrowing: A shared borrow stops a mutable borrow.");
+        assert_eq!(e.code.as_deref(), Some("// Borrowing"));
+    }
+
+    #[test]
+    fn fallback_explanation_prefers_the_earlier_card_on_a_tie() {
+        let cards = [card("One", "xyz"), card("Two", "xyz")];
+        assert_eq!(fallback_explanation(&cards, &question()).text, "One: xyz");
+    }
+
+    #[test]
+    fn fallback_explanation_without_cards_uses_the_questions_own() {
+        let e = fallback_explanation(&[], &question());
+        assert_eq!(e.text, "Mutable and shared borrows can't overlap.");
+        assert_eq!(e.code, None);
+    }
+
+    #[test]
+    fn explanation_rejects_empty_text_and_links() {
+        let e = |text: &str, code: Option<&str>| Explanation {
+            text: text.into(),
+            code: code.map(Into::into),
+        };
+        assert_eq!(e("It moved.", None).validate(), Ok(()));
+        assert_eq!(e("  ", None).validate(), Err(ExplanationError::Empty));
+        for text in ["See https://x.dev", "See HTTP://x.dev", "See www.x.dev"] {
+            assert_eq!(
+                e(text, None).validate(),
+                Err(ExplanationError::Url),
+                "{text}"
+            );
+        }
+        // A server address in code is an example, not a link.
+        assert_eq!(
+            e("Run it.", Some("curl http://localhost:3000")).validate(),
+            Ok(())
+        );
     }
 
     #[test]

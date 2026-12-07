@@ -1,0 +1,13 @@
+{
+  "id": "msg_fixture",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-opus-5-5",
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"text\": \"You expected a crash while running, as in Python. Rust checks ownership earlier: after `let t = s;`, `s` is gone, so the program never compiles.\", \"code\": \"let s = String::from(\\\"hi\\\");\\nlet t = s.clone();\\nprintln!(\\\"{s} {t}\\\");\"}"
+    }
+  ],
+  "stop_reason": "end_turn"
+}

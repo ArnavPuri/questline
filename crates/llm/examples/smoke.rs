@@ -3,7 +3,8 @@
 //! Run with: `ANTHROPIC_API_KEY=… cargo run -p questline-llm --example smoke`
 //!
 //! Plans the demo roadmap (a Python developer aiming for Rust backend work),
-//! then writes the first lesson that isn't skipped. Prints what came back
+//! writes the first lesson that isn't skipped, then explains a wrong answer
+//! to its first question. Prints what came back
 //! and how long each call took. The key is never printed.
 
 use std::sync::Arc;
@@ -12,7 +13,7 @@ use std::time::Instant;
 use questline_core::{
     KnownSkill, Level, Profile, SkillCatalog, SkillRef, analyze, builtin_templates, resources_for,
 };
-use questline_llm::{ClaudePlanner, LessonRequest, PlanRequest, Planner};
+use questline_llm::{ClaudePlanner, ExplainRequest, LessonRequest, PlanRequest, Planner};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -96,5 +97,32 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         content.quiz.len(),
         content.resource_id
     );
+
+    let question = content.quiz.first().ok_or("no quiz question")?.clone();
+    let picked = (question.correct + 1) % question.options.len();
+    println!(
+        "\nquestion: {}\npicked: {}",
+        question.prompt, question.options[picked]
+    );
+    let started = Instant::now();
+    let explanation = planner
+        .explain(&ExplainRequest {
+            profile: req.profile,
+            skill: req.unit.skill,
+            lesson_title: req.lesson.title,
+            cards: content.cards,
+            question,
+            picked,
+        })
+        .await?;
+    explanation.validate()?;
+    println!(
+        "explained in {:.1?}: {}",
+        started.elapsed(),
+        explanation.text
+    );
+    if let Some(code) = &explanation.code {
+        println!("{code}");
+    }
     Ok(())
 }
