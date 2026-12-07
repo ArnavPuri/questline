@@ -47,7 +47,7 @@ pub fn TopBar() -> Element {
                     circle { cx: "18", cy: "18", r: "15", fill: "none", stroke: "#374151", stroke_width: "4" }
                     circle { cx: "18", cy: "18", r: "15", fill: "none",
                         stroke: if goal_done { "#facc15" } else { "#22c55e" }, stroke_width: "4",
-                        stroke_linecap: "round", stroke_dasharray: "{dash}", transform: "rotate(-90 18 18)" }
+                        stroke_linecap: if minutes_today == 0 { "butt" } else { "round" }, stroke_dasharray: "{dash}", transform: "rotate(-90 18 18)" }
                 }
                 span { class: "ring-label", if goal_done { Icon { glyph: Glyph::Check } } else { "{minutes_today}" } }
             }
