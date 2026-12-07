@@ -1,6 +1,6 @@
 # Home panel and tutor: design
 
-*Date: 2026-12-07. Status: draft, waiting for approval. Builds on `2026-12-06-questline-design.md`.*
+*Date: 2026-12-07. Status: approved. Builds on `2026-12-06-questline-design.md`.*
 
 ## Intent and why
 
@@ -62,7 +62,7 @@ Judges score the capabilities shown on video, idiomatic Rust, and the agent feat
 ```
 
 - **Today:** minutes done against the daily goal, and the last 7 days ending today. A day is *active* (a lesson was finished), *frozen* (a freeze covered it), *today* or *empty*.
-- **Your skills:** skills being learned come first, with lessons done out of the unit's total, then learned skills, then the rest of the profile with their levels. Six are shown, and "+N more" expands the list. **Edit** opens the profile steps in onboarding.
+- **Your skills:** skills being learned come first, with lessons done out of the unit's total, then learned skills, then the rest of the profile with their levels. Six are shown, and "+N more" expands the list. **Edit** opens the profile steps in onboarding. A free-text goal is kept, so it never has to be typed again.
 - **Claude's plan:** the rationale moves here from the header. "Saved you N min" expands to the skipped lessons, each with Claude's reason. "Do it anyway" stays on the path node. The card is hidden when there is neither a rationale nor a skip.
 - **Layout:** the panel is 300px wide and stays in view while the path scrolls. In windows narrower than 1000px it moves between "Up next" and the path.
 
@@ -70,6 +70,7 @@ Judges score the capabilities shown on video, idiomatic Rust, and the agent feat
 - Finishing a unit closes that gap, so the skill reaches the level the goal asks for. Prerequisites and skills the learner added reach Beginner. A level is never lowered.
 - A unit counts only if at least one of its lessons was done, not if everything was skipped.
 - This is **calculated from the roadmap and progress, never written into the saved profile**. Writing it there would make gap analysis treat the skill as known and drop the finished unit from the path at the next re-plan.
+- The one exception, added while planning: when a re-plan removes a finished unit, its skill is saved into the profile, because there is no longer a unit to calculate it from.
 - Claude receives the grown profile for new plans and lessons, so a Tokio lesson can say "From Rust: …".
 
 **Data:** the active days come from saved completion dates. `GameState` gains a set of frozen days that defaults to empty, so existing saves still load.
