@@ -149,6 +149,17 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** the agent proposed three directions and recommended this one with the home panel; I chose it. The agent wrote it test-first.
 - **Commits:** see `git log --grep="Decision: D9"`
 
+### D10. Our own icons as embedded SVG instead of emojis
+
+- **When:** day 2
+- **Area:** UI
+- **Context:** the UI used emojis for icons. They looked informal and can't take the app's colours.
+- **Options considered:** an icon library crate; the generated sheets as PNG sprites; the sheets traced to SVG.
+- **Choice:** 16 icons and 6 badges in `crates/app/assets/icons/`, embedded with `include_str!` behind two enums, so a missing file is a compile error. Single-colour icons use `currentColor`.
+- **Why:** sharp at any size, about 55 KB in total, and no new dependency. Trade-off: changing an icon means tracing it again.
+- **Agent's role:** I asked for a professional look without emojis and generated both sheets in ChatGPT from prompts the agent wrote. The agent traced them, matched the colours to the app's palette and replaced every emoji.
+- **Commits:** see `git log --grep="Decision: D10"`
+
 ## Anything else
 
 - **Limitations:** macOS was the main test platform. Hand-written fallback lessons exist only for Rust, Tokio and Axum; other skills get a checkpoint lesson with a curated link when Claude is unavailable. Free-form skills have no curated resources.

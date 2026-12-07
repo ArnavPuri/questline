@@ -2,6 +2,7 @@
 
 mod celebrate;
 mod explain;
+mod icon;
 mod inline_code;
 mod plan_diff;
 mod side_panel;
@@ -9,6 +10,7 @@ mod top_bar;
 
 pub use celebrate::{Celebrate, CelebrateKind};
 pub use explain::{ExplainSlot, ExplanationCard};
+pub use icon::{Badge, Glyph, Icon, Medal};
 pub use inline_code::InlineCode;
 pub use plan_diff::PlanDiffModal;
 pub use side_panel::SidePanel;

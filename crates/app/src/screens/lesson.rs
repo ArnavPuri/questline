@@ -5,7 +5,8 @@ use questline_core::{LessonContent, LessonKind, LessonStatus, PASS_PCT, Source, 
 use questline_llm::{ExplainRequest, Planned};
 
 use crate::components::{
-    Celebrate, CelebrateKind, ExplainSlot, ExplanationCard, InlineCode, TopBar,
+    Badge, Celebrate, CelebrateKind, ExplainSlot, ExplanationCard, Glyph, Icon, InlineCode, Medal,
+    TopBar,
 };
 use crate::routes::Route;
 use crate::state::{AppState, lesson_position, load_lesson, prefetch_lesson, use_app};
@@ -97,7 +98,7 @@ pub fn Lesson(unit: usize, lesson: usize) -> Element {
         return rsx! {
             TopBar {}
             div { class: "screen center lesson-loading",
-                div { class: "mascot", "✨" }
+                div { class: "mascot sparkle", Icon { glyph: Glyph::Sparkle } }
                 h2 { "Writing your lesson…" }
                 p { class: "muted", "{plan.title}" }
             }
@@ -172,12 +173,12 @@ pub fn Lesson(unit: usize, lesson: usize) -> Element {
 
     let header = rsx! {
         div { class: "lesson-header",
-            button { class: "icon-btn close", title: "Back to path", onclick: move |_| { nav.push(Route::Path {}); }, "✕" }
+            button { class: "icon-btn close", title: "Back to path", onclick: move |_| { nav.push(Route::Path {}); }, Icon { glyph: Glyph::Cross } }
             div { class: "progress lesson-progress",
                 div { class: "progress-fill", style: "width: {(page().min(total) * 100) / total.max(1)}%" }
             }
             span { class: if planned.source == Source::Ai { "badge ai" } else { "badge offline" },
-                if planned.source == Source::Ai { "✨ AI" } else { "Offline" }
+                if planned.source == Source::Ai { Icon { glyph: Glyph::Sparkle } " AI" } else { "Offline" }
             }
         }
     };
@@ -206,7 +207,7 @@ pub fn Lesson(unit: usize, lesson: usize) -> Element {
                         eprintln!("questline: couldn't open browser: {e}");
                     }
                 },
-                "📖 Go deeper: {r.title} ↗"
+                Icon { glyph: Glyph::Book } " Go deeper: {r.title} " Icon { glyph: Glyph::External }
             }
         }
     });
@@ -219,11 +220,11 @@ pub fn Lesson(unit: usize, lesson: usize) -> Element {
                 match o {
                     Outcome::Passed { score, xp, streak, daily_goal_hit, first_time } => rsx! {
                         div { class: "card narrow lesson-results",
-                            div { class: "results-emoji", "🎉" }
+                            Badge { medal: Medal::Passed }
                             h1 { "Lesson complete!" }
                             if first_time {
                                 div { class: "xp-gain", "+{xp} XP" }
-                                div { class: "streak-flame", "🔥 {streak}-day streak" }
+                                div { class: "streak-flame", Icon { glyph: Glyph::Flame } " {streak}-day streak" }
                                 if daily_goal_hit { div { class: "daily-hit", "Daily goal reached! +5 XP included" } }
                             } else {
                                 p { class: "muted", "Nice review. XP is earned the first time you finish a lesson." }
@@ -234,7 +235,7 @@ pub fn Lesson(unit: usize, lesson: usize) -> Element {
                     },
                     Outcome::Failed { score } => rsx! {
                         div { class: "card narrow lesson-results",
-                            div { class: "results-emoji", "💪" }
+                            Badge { medal: Medal::Retry }
                             h1 { "Almost!" }
                             p { class: "muted", "{score}%. You need {PASS_PCT}% to pass. Have another go: no hearts lost." }
                             div { class: "actions",
@@ -338,11 +339,13 @@ pub fn Lesson(unit: usize, lesson: usize) -> Element {
             if checked() {
                 div { class: if is_right { "feedback right" } else { "feedback wrong" },
                     div {
-                        b { if is_right { "✓ Correct!" } else { "✗ Not quite" } }
+                        b {
+                            if is_right { Icon { glyph: Glyph::Check } " Correct!" } else { Icon { glyph: Glyph::Cross } " Not quite" }
+                        }
                         p { InlineCode { text: q.explanation.clone() } }
                         if !is_right && explained.read().result().is_none() {
                             button { class: "btn purple explain-btn", disabled: explained.read().is_asking(), onclick: { let mut explain = explain.clone(); move |_| explain() },
-                                if explained.read().is_asking() { span { class: "spinner small" } " Asking Claude…" } else { "✨ Explain it differently" }
+                                if explained.read().is_asking() { span { class: "spinner small" } " Asking Claude…" } else { Icon { glyph: Glyph::Sparkle } " Explain it differently" }
                             }
                         }
                         if qi + 1 == quiz_len { {deeper.clone()} }

@@ -4,7 +4,7 @@ use dioxus::prelude::*;
 use questline_core::{Explanation, Source};
 use questline_llm::Planned;
 
-use crate::components::InlineCode;
+use crate::components::{Glyph, Icon, InlineCode};
 
 /// The explanation for the question on screen. Every request gets a token,
 /// and an answer whose token is out of date is dropped, so a slow reply never
@@ -62,7 +62,9 @@ pub fn ExplanationCard(
                 let _ = e.data().scroll_to(ScrollBehavior::Smooth).await;
             },
             div { class: "explanation-head",
-                b { if from_claude { "✨ Claude explains" } else { "📖 From this lesson" } }
+                b {
+                    if from_claude { Icon { glyph: Glyph::Sparkle } " Claude explains" } else { Icon { glyph: Glyph::Book } " From this lesson" }
+                }
                 if let Some(error) = answer.error.as_ref() {
                     span { class: "small", "{error}" }
                 }

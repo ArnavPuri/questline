@@ -71,6 +71,7 @@ questline-core: offline_roadmap, hand-written fallback lessons, keyword skill ma
 - "Explain it differently": a tutor for wrong answers.
 - A home panel with a seven-day history, skills that grow, and what Claude skipped and why.
 - Free-text goals mapped to skills by Claude.
+- A custom icon and badge set, embedded as SVG.
 - Plan diff before applying a re-plan, with time and finish-date deltas.
 - Curated, link-checked documentation for every template skill.
 - Fully offline mode with hand-written lessons for Rust, Tokio and Axum.

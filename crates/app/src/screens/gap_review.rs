@@ -6,7 +6,7 @@ use questline_core::{Gap, GapOrigin, SkillRef, free_form};
 
 use questline_core::Roadmap;
 
-use crate::components::PlanDiffModal;
+use crate::components::{Glyph, Icon, PlanDiffModal};
 use crate::routes::Route;
 use crate::state::{Draft, rebuild_roadmap, use_app};
 
@@ -34,7 +34,7 @@ fn tag(gap: &Gap) -> (&'static str, &'static str) {
 /// goal couldn't be mapped to skills at all (never report that as success).
 fn empty_gaps_message(goal_mapped: bool) -> &'static str {
     if goal_mapped {
-        "🏁 Nothing to learn for this goal. Build your path to celebrate, or add a skill below."
+        "Nothing to learn for this goal. Build your path to celebrate, or add a skill below."
     } else {
         "We couldn't map your goal to skills. Add the skills you want to learn below."
     }
@@ -167,7 +167,7 @@ pub fn GapReview() -> Element {
                             span { class: "tag {tag(&g).1}", "{tag(&g).0}" }
                             button { class: "icon-btn", title: "I know this",
                                 onclick: move |_| { gaps.write().remove(i); },
-                                "✕"
+                                Icon { glyph: Glyph::Cross }
                             }
                         }
                     }
@@ -202,7 +202,7 @@ pub fn GapReview() -> Element {
                             if typed_is_new {
                                 button { class: "result custom",
                                     onclick: { let t = typed.clone(); let mut add = add.clone(); move |_| add(SkillRef::FreeForm(t.clone())) },
-                                    "＋ Add \"{typed}\" as a custom skill"
+                                    Icon { glyph: Glyph::Plus } " Add \"{typed}\" as a custom skill"
                                 }
                             }
                         }

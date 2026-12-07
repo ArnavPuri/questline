@@ -3,7 +3,7 @@
 use dioxus::prelude::*;
 use questline_core::{Roadmap, diff};
 
-use crate::components::fmt_minutes;
+use crate::components::{Glyph, Icon, fmt_minutes};
 use crate::state::use_app;
 
 fn signed(delta: i64) -> String {
@@ -50,7 +50,8 @@ pub fn PlanDiffModal(
                             li { key: "m-{name}", class: "moved", "↕ Moved: {name}" }
                         }
                         li { class: "kept",
-                            if d.kept_done == 1 { "✓ 1 completed lesson kept" } else { "✓ {d.kept_done} completed lessons kept" }
+                            Icon { glyph: Glyph::Check }
+                            if d.kept_done == 1 { " 1 completed lesson kept" } else { " {d.kept_done} completed lessons kept" }
                          }
                     }
                     div { class: "diff-time",

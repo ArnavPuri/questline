@@ -4,7 +4,7 @@
 use dioxus::prelude::*;
 use questline_core::{DayMark, LessonPlan, SkillStatus, last_week, skill_rows};
 
-use crate::components::fmt_minutes;
+use crate::components::{Glyph, Icon, fmt_minutes};
 use crate::routes::Route;
 use crate::state::use_app;
 
@@ -22,12 +22,16 @@ pub fn SidePanel() -> Element {
     }
 }
 
-fn day_mark(mark: DayMark) -> (&'static str, &'static str, &'static str) {
+fn day_mark(mark: DayMark) -> (&'static str, Option<Glyph>, &'static str) {
     match mark {
-        DayMark::Active => ("day active", "🔥", "lesson done"),
-        DayMark::Frozen => ("day frozen", "🧊", "covered by a streak freeze"),
-        DayMark::Today => ("day today", "", "today, no lesson yet"),
-        DayMark::Empty => ("day", "", "no lesson"),
+        DayMark::Active => ("day active", Some(Glyph::Flame), "lesson done"),
+        DayMark::Frozen => (
+            "day frozen",
+            Some(Glyph::Freeze),
+            "covered by a streak freeze",
+        ),
+        DayMark::Today => ("day today", None, "today, no lesson yet"),
+        DayMark::Empty => ("day", None, "no lesson"),
     }
 }
 
@@ -44,13 +48,15 @@ fn Today() -> Element {
         section { class: "panel-card",
             div { class: "panel-head",
                 h3 { "Today" }
-                span { class: "muted small", if minutes >= daily { "✓ {minutes} min, goal reached" } else { "{minutes} of {daily} min" } }
+                span { class: "muted small", if minutes >= daily { Icon { glyph: Glyph::Check } " {minutes} min, goal reached" } else { "{minutes} of {daily} min" } }
             }
             div { class: "progress thin", div { class: "progress-fill", style: "width: {percent}%" } }
             div { class: "week",
                 for (date, mark) in week {
                     div { key: "{date}", class: "week-day", title: "{date.format(\"%a %b %-d\")}: {day_mark(mark).2}",
-                        span { class: day_mark(mark).0, "{day_mark(mark).1}" }
+                        span { class: day_mark(mark).0,
+                            if let Some(glyph) = day_mark(mark).1 { Icon { glyph } }
+                        }
                         span { class: "week-letter", {date.format("%a").to_string().chars().take(1).collect::<String>()} }
                     }
                 }
@@ -90,7 +96,7 @@ fn Skills() -> Element {
                             }
                         },
                         SkillStatus::Learned => rsx! {
-                            span { class: "tag user", "✓ {row.level.map_or(\"Learned\", |l| l.label())}" }
+                            span { class: "tag user", Icon { glyph: Glyph::Check } " {row.level.map_or(\"Learned\", |l| l.label())}" }
                         },
                         SkillStatus::Known => rsx! {
                             span { class: "muted small", {row.level.map_or("", |l| l.label())} }
@@ -128,7 +134,7 @@ fn ClaudesPlan() -> Element {
     };
     rsx! {
         section { class: "panel-card claude",
-            h3 { "✨ Claude's plan" }
+            h3 { Icon { glyph: Glyph::Sparkle } " Claude's plan" }
             if !skipped.is_empty() {
                 button { class: "saved", aria_expanded: open(), onclick: move |_| open.toggle(),
                     b { "Saved you {fmt_minutes(saved)}" }

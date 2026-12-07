@@ -35,6 +35,14 @@ code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .card.narrow { max-width: 440px; text-align: center; }
 .actions { display: flex; justify-content: space-between; align-items: center; margin-top: 24px; gap: 12px; }
 
+/* Icons follow the text size; badges have their own. */
+.icon { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -.2em; flex-shrink: 0; }
+h3 .icon, b .icon, .tag .icon, .goal-title .icon, .explain-btn .icon, .streak-flame .icon { margin-right: .15em; }
+.icon-btn .icon { width: .85em; height: .85em; vertical-align: -.05em; }
+.icon svg, .medal svg { display: block; width: 100%; height: 100%; }
+.medal { width: 112px; height: 112px; margin: 0 auto 12px; }
+.welcome .medal, .goal-reached .medal { animation: bob 1.6s ease-in-out infinite; }
+
 /* Buttons */
 .btn {
   border: none; border-radius: var(--radius); padding: 12px 22px; font-weight: 800; font-size: 15px;
@@ -116,7 +124,8 @@ code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 
 /* Building */
 .building h2 { margin-top: 18px; min-height: 30px; }
-.mascot { font-size: 84px; animation: bob 1.6s ease-in-out infinite; }
+.mascot.sparkle { color: var(--purple); }
+.mascot { font-size: 84px; line-height: 1.2; animation: bob 1.6s ease-in-out infinite; }
 @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-14px) rotate(6deg); } }
 .trail { display: flex; gap: 14px; margin-top: 18px; }
 .trail-dot { width: 18px; height: 18px; border-radius: 50%; background: var(--gray); animation: light 1.4s ease-in-out infinite; }
@@ -129,7 +138,7 @@ code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .stat { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.07); }
 .stat.streak { filter: grayscale(1); opacity: .8; }
 .stat.streak.lit { filter: none; opacity: 1; }
-.freeze { font-size: 12px; opacity: .85; }
+.freeze { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; opacity: .9; }
 .stat.xp { color: var(--gold); }
 .stat.level { flex-direction: column; align-items: stretch; gap: 3px; padding: 4px 12px; font-size: 13px; }
 .level-bar { width: 64px; height: 5px; background: rgba(255,255,255,.18); border-radius: 3px; overflow: hidden; }
@@ -180,7 +189,6 @@ code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .skip-pop-title { font-weight: 900; color: var(--purple-dark); margin-bottom: 6px; }
 .finish-flag { font-size: 40px; margin-top: 10px; }
 .goal-reached { text-align: center; padding: 50px 20px; }
-.trophy { font-size: 80px; animation: bob 1.6s ease-in-out infinite; }
 
 /* Side panel */
 .side-panel { grid-area: side; align-self: start; position: sticky; top: 78px; max-height: calc(100vh - 98px); overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
@@ -250,7 +258,6 @@ code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .go-deeper { display: inline-block; margin-top: 12px; border: none; background: none; color: var(--blue); font-weight: 800; cursor: pointer; padding: 0; font-size: 14px; }
 .go-deeper:hover { text-decoration: underline; }
 .lesson-results { padding: 34px 28px; }
-.results-emoji { font-size: 64px; }
 .xp-gain { font-size: 40px; font-weight: 900; color: #ca8a04; margin: 8px 0; animation: pop .4s ease-out; }
 @keyframes pop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.15); } 100% { transform: scale(1); opacity: 1; } }
 .streak-flame { font-weight: 900; color: var(--orange); font-size: 18px; margin-bottom: 8px; }
@@ -259,7 +266,7 @@ code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 /* Celebrate */
 .celebrate { position: fixed; inset: 0; z-index: 100; background: rgba(17,24,39,.55); display: grid; place-items: center; overflow: hidden; }
 .celebrate-card { position: relative; background: #fff; border-radius: 22px; padding: 34px 40px; text-align: center; max-width: 420px; animation: pop .35s ease-out; }
-.celebrate-emoji { font-size: 76px; }
+.celebrate-card .medal { width: 136px; height: 136px; }
 .confetti { position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 3px; animation: fall linear infinite; }
 @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
 
@@ -289,5 +296,4 @@ code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 
 /* Welcome back */
 .welcome { padding: 36px 30px; }
-.welcome-emoji { font-size: 72px; animation: bob 1.6s ease-in-out infinite; }
 .eta { font-weight: 700; }

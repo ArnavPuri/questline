@@ -6,7 +6,7 @@ use std::time::Duration;
 use dioxus::prelude::*;
 use questline_core::{LessonId, LessonStatus, Source};
 
-use crate::components::{SidePanel, TopBar, fmt_minutes};
+use crate::components::{Badge, Glyph, Icon, Medal, SidePanel, TopBar, fmt_minutes};
 use crate::routes::Route;
 use crate::state::{lesson_position, prefetch_lesson, rebuild_from, use_app};
 
@@ -141,7 +141,7 @@ pub fn Path() -> Element {
         div { class: "path-screen",
             div { class: "path-head",
             div { class: "goal-header",
-                div { class: "goal-title", "🎯 {goal_title}" }
+                div { class: "goal-title", Icon { glyph: Glyph::Target } " {goal_title}" }
                 div { class: "goal-meta",
                     "{percent}% · ~{fmt_minutes(remaining)} left · on track for {eta.format(\"%b %-d\")}"
                 }
@@ -165,7 +165,7 @@ pub fn Path() -> Element {
 
             if roadmap.units.is_empty() {
                 div { class: "goal-reached",
-                    div { class: "trophy", "🏁" }
+                    Badge { medal: Medal::Goal }
                     h1 { "Goal reached!" }
                     p { class: "muted", "You have every skill for {goal_title}. Total: {app.game.read().xp} XP." }
                     button { class: "btn primary", onclick: move |_| { nav.push(Route::Settings {}); }, "Set a new goal" }
@@ -185,7 +185,7 @@ pub fn Path() -> Element {
                         }
                     }
                     None => rsx! {
-                        div { class: "up-next done", div { class: "up-next-title", "🎉 All caught up! Every lesson is done." } }
+                        div { class: "up-next done", div { class: "up-next-title", Icon { glyph: Glyph::Flag } " All caught up! Every lesson is done." } }
                     },
                 }
             }
@@ -211,11 +211,11 @@ pub fn Path() -> Element {
                                 global += 1;
                                 let status = progress.status(&roadmap, &lesson.id);
                                 let id = lesson.id.clone();
-                                let (class, icon) = match status {
-                                    LessonStatus::Done => ("node done", "✓".to_string()),
-                                    LessonStatus::Current => ("node current", "★".to_string()),
-                                    LessonStatus::Skipped => ("node skipped", "⤼".to_string()),
-                                    LessonStatus::Locked => ("node locked", "🔒".to_string()),
+                                let (class, glyph) = match status {
+                                    LessonStatus::Done => ("node done", Glyph::Check),
+                                    LessonStatus::Current => ("node current", Glyph::Star),
+                                    LessonStatus::Skipped => ("node skipped", Glyph::Skip),
+                                    LessonStatus::Locked => ("node locked", Glyph::Lock),
                                 };
                                 let shake = if shaking() == Some(id.clone()) { " shake" } else { "" };
                                 let side = if offset_px(i) > 0.0 { "label left" } else { "label right" };
@@ -254,7 +254,7 @@ pub fn Path() -> Element {
                                                     }
                                                 }
                                             },
-                                            "{icon}"
+                                            Icon { glyph }
                                         }
                                         div { class: "{side}",
                                             div { class: "node-title", "{title}" }
@@ -285,7 +285,7 @@ pub fn Path() -> Element {
                             }
                         }
                     }
-                    div { class: "finish-flag", "🏁" }
+                    div { class: "finish-flag", Icon { glyph: Glyph::Flag } }
                 }
             }
         }

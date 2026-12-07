@@ -2,6 +2,8 @@
 
 use dioxus::prelude::*;
 
+use crate::components::{Badge, Medal};
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum CelebrateKind {
     UnitComplete { title: String },
@@ -11,19 +13,19 @@ pub enum CelebrateKind {
 
 #[component]
 pub fn Celebrate(kind: CelebrateKind, on_close: EventHandler<()>) -> Element {
-    let (emoji, title, text) = match &kind {
+    let (medal, title, text) = match &kind {
         CelebrateKind::UnitComplete { title } => (
-            "🏆",
+            Medal::Unit,
             "Unit complete!".to_string(),
             format!("You finished {title}. +25 XP"),
         ),
         CelebrateKind::LevelUp(level) => (
-            "⭐",
+            Medal::Level,
             format!("Level {level}!"),
             "You levelled up. Keep the streak going.".to_string(),
         ),
         CelebrateKind::GoalReached => (
-            "🏁",
+            Medal::Goal,
             "Goal reached!".to_string(),
             "Every lesson on your path is done. Amazing work.".to_string(),
         ),
@@ -36,7 +38,7 @@ pub fn Celebrate(kind: CelebrateKind, on_close: EventHandler<()>) -> Element {
                     style: "left: {(i * 37) % 100}%; background: {COLORS[i % 5]}; animation-delay: {(i * 53) % 900}ms; animation-duration: {1400 + (i * 71) % 900}ms;" }
             }
             div { class: "celebrate-card", onclick: move |e| e.stop_propagation(),
-                div { class: "celebrate-emoji", "{emoji}" }
+                Badge { medal }
                 h1 { "{title}" }
                 p { class: "muted", "{text}" }
                 button { class: "btn primary big", onclick: move |_| on_close.call(()), "Continue" }

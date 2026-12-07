@@ -3,6 +3,7 @@
 use dioxus::prelude::*;
 use questline_core::DayCheck;
 
+use crate::components::{Badge, Medal};
 use crate::routes::Route;
 use crate::state::use_app;
 
@@ -18,10 +19,8 @@ pub fn WelcomeBack() -> Element {
         .as_ref()
         .map(|r| app.progress.read().eta(r, app.daily_minutes(), app.today()));
 
-    let (emoji, title, text) = match check {
-        DayCheck::FreezeUsed { missed } => (
-            "🧊",
-            format!("A streak freeze saved your {}-day streak", game.streak),
+    let (title, text) = match check {
+        DayCheck::FreezeUsed { missed } => (format!("A streak freeze saved your {}-day streak", game.streak),
             format!(
                 "You missed {missed} day{}. {} freeze{} left. Do a lesson today to keep it going.",
                 if missed == 1 { "" } else { "s" },
@@ -29,18 +28,16 @@ pub fn WelcomeBack() -> Element {
                 if game.freezes == 1 { "" } else { "s" }
             ),
         ),
-        DayCheck::StreakLost { .. } => (
-            "👋",
-            "Welcome back!".to_string(),
+        DayCheck::StreakLost { .. } => ("Welcome back!".to_string(),
             "Your progress is safe: every lesson and all your XP are still here. Let's start a new streak.".to_string(),
         ),
-        _ => ("🙌", "Good to see you".to_string(), "Ready for today's lesson?".to_string()),
+        _ => ("Good to see you".to_string(), "Ready for today's lesson?".to_string()),
     };
 
     rsx! {
         div { class: "screen center",
             div { class: "card narrow welcome",
-                div { class: "welcome-emoji", "{emoji}" }
+                Badge { medal: Medal::Streak }
                 h1 { "{title}" }
                 p { class: "muted", "{text}" }
                 if let Some(eta) = eta {

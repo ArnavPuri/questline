@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use dioxus::prelude::*;
 
+use crate::components::{Glyph, Icon};
 use crate::routes::Route;
 use crate::state::{rebuild_roadmap, use_app};
 
@@ -44,7 +45,7 @@ pub fn Building() -> Element {
 
     rsx! {
         div { class: "screen center building",
-            div { class: "mascot", "🧭" }
+            div { class: "mascot", Icon { glyph: Glyph::Compass } }
             div { class: "trail",
                 for i in 0..5 {
                     span { key: "{i}", class: "trail-dot", style: "animation-delay: {i * 180}ms" }

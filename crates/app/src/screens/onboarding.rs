@@ -6,6 +6,7 @@ use questline_core::{
     builtin_templates, free_form, reanalyze,
 };
 
+use crate::components::{Glyph, Icon};
 use crate::routes::Route;
 use crate::state::{Draft, use_app};
 
@@ -208,7 +209,7 @@ pub fn Onboarding(start: usize) -> Element {
             div { class: "steps",
                 for (i, label) in STEPS.iter().enumerate() {
                     div { key: "{i}", class: if i < step() { "step done" } else if i == step() { "step current" } else { "step" },
-                        span { class: "dot", if i < step() { "✓" } else { "{i + 1}" } }
+                        span { class: "dot", if i < step() { Icon { glyph: Glyph::Check } } else { "{i + 1}" } }
                         span { class: "label", "{label}" }
                     }
                 }
@@ -217,7 +218,7 @@ pub fn Onboarding(start: usize) -> Element {
             div { class: "card wide",
                 match step() {
                     0 => rsx! {
-                        h1 { "Welcome to Questline 👋" }
+                        h1 { "Welcome to Questline" }
                         p { class: "muted", "Tell us what you know and where you want to go. Claude turns it into a path of bite-size lessons you can finish in a few minutes a day." }
                         label { class: "field-label", "What should we call you?" }
                         input { class: "input big", placeholder: "Your name", autofocus: true, value: "{name}",
@@ -249,7 +250,7 @@ pub fn Onboarding(start: usize) -> Element {
                                     if typed_is_new {
                                         button { class: "result custom",
                                             onclick: { let t = typed.clone(); move |_| add_skill(SkillRef::FreeForm(t.clone())) },
-                                            "＋ Add \"{typed}\" as a custom skill"
+                                            Icon { glyph: Glyph::Plus } " Add \"{typed}\" as a custom skill"
                                         }
                                     }
                                 }
@@ -281,7 +282,7 @@ pub fn Onboarding(start: usize) -> Element {
                                         }
                                     }
                                     span { class: "muted small", "years" }
-                                    button { class: "icon-btn", title: "Remove", onclick: move |_| { known.write().remove(i); }, "✕" }
+                                    button { class: "icon-btn", title: "Remove", onclick: move |_| { known.write().remove(i); }, Icon { glyph: Glyph::Cross } }
                                 }
                             }
                         }
@@ -307,7 +308,7 @@ pub fn Onboarding(start: usize) -> Element {
                             }
                             button { class: if choice() == Some(GoalChoice::Custom) { "template selected" } else { "template" },
                                 onclick: move |_| choice.set(Some(GoalChoice::Custom)),
-                                div { class: "template-title", "✨ Describe your own" }
+                                div { class: "template-title", Icon { glyph: Glyph::Sparkle } " Describe your own" }
                                 div { class: "muted small", "Claude maps it to skills" }
                             }
                         }
