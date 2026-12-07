@@ -38,11 +38,11 @@ pub struct Progress {
 }
 
 impl Progress {
-    fn is_skipped(&self, l: &LessonPlan) -> bool {
+    pub(crate) fn is_skipped(&self, l: &LessonPlan) -> bool {
         l.skip_reason.is_some() && !self.unskipped.contains(&l.id) && !self.done.contains_key(&l.id)
     }
 
-    fn is_open(&self, l: &LessonPlan) -> bool {
+    pub(crate) fn is_open(&self, l: &LessonPlan) -> bool {
         !self.done.contains_key(&l.id) && !self.is_skipped(l)
     }
 
@@ -76,6 +76,13 @@ impl Progress {
             .and_modify(|c| c.score_pct = c.score_pct.max(score_pct))
             .or_insert(Completion { score_pct, on });
         true
+    }
+
+    /// Lessons the path currently skips, in path order.
+    pub fn skipped<'a>(&'a self, r: &'a Roadmap) -> impl Iterator<Item = &'a LessonPlan> {
+        r.lessons()
+            .map(|(_, _, l)| l)
+            .filter(|l| self.is_skipped(l))
     }
 
     /// Puts a lesson the planner skipped back on the path.
@@ -178,6 +185,16 @@ mod tests {
         p.unskip(id("c-rust/b"));
         assert_eq!(p.status(&r, &id("c-rust/b")), LessonStatus::Current);
         assert_eq!(p.current(&r), Some(id("c-rust/b")));
+    }
+
+    #[test]
+    fn skipped_lists_only_lessons_still_skipped() {
+        let r = sample();
+        let ids = |p: &Progress| p.skipped(&r).map(|l| l.id.clone()).collect::<Vec<_>>();
+        let mut p = Progress::default();
+        assert_eq!(ids(&p), [id("c-rust/b")]);
+        p.unskip(id("c-rust/b"));
+        assert!(ids(&p).is_empty());
     }
 
     #[test]

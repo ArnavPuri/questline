@@ -3,6 +3,8 @@
 //! The rules are deliberately kind: there are no hearts, a freeze covers a
 //! missed day automatically, and losing a streak never touches progress.
 
+use std::collections::BTreeSet;
+
 use chrono::{Days, NaiveDate};
 use serde::{Deserialize, Serialize};
 
@@ -40,6 +42,9 @@ pub struct GameState {
     pub minutes_today: u32,
     pub minutes_on: Option<NaiveDate>,
     pub goal_hit_on: Option<NaiveDate>,
+    /// Missed days a freeze covered. Absent in older saves.
+    #[serde(default)]
+    pub frozen: BTreeSet<NaiveDate>,
 }
 
 impl Default for GameState {
@@ -81,6 +86,7 @@ impl GameState {
             minutes_today: 0,
             minutes_on: None,
             goal_hit_on: None,
+            frozen: BTreeSet::new(),
         }
     }
 
@@ -106,6 +112,8 @@ impl GameState {
             // missed ≤ freezes ≤ MAX_FREEZES, so this fits in a u8.
             self.freezes -= u8::try_from(missed).unwrap_or(self.freezes);
             self.last_active = today.checked_sub_days(Days::new(1));
+            self.frozen
+                .extend(last.iter_days().skip(1).take_while(|d| *d < today));
             DayCheck::FreezeUsed { missed }
         } else {
             // Forget the last day too, so the welcome-back shows only once.
@@ -221,6 +229,28 @@ mod tests {
         assert_eq!(g.on_app_open(day(12)), DayCheck::FreezeUsed { missed: 1 });
         assert_eq!(g.freezes, 0);
         assert_eq!(g.record_lesson(day(12), 10, false, false, 20).streak, 5);
+    }
+
+    #[test]
+    fn freezes_record_the_days_they_covered() {
+        let mut g = GameState {
+            freezes: 2,
+            ..active_on(10, 4)
+        };
+        g.on_app_open(day(13));
+        assert_eq!(g.frozen, BTreeSet::from([day(11), day(12)]));
+        let mut lost = active_on(10, 4);
+        lost.on_app_open(day(14));
+        assert!(lost.frozen.is_empty());
+    }
+
+    #[test]
+    fn save_from_before_frozen_days_still_loads() {
+        let old = r#"{"xp":35,"streak":2,"freezes":1,"last_active":"2026-12-06",
+            "minutes_today":10,"minutes_on":"2026-12-06","goal_hit_on":null}"#;
+        let g: GameState = serde_json::from_str(old).unwrap();
+        assert_eq!((g.xp, g.streak), (35, 2));
+        assert!(g.frozen.is_empty());
     }
 
     #[test]

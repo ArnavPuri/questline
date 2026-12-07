@@ -127,6 +127,17 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** `3e533c0`
 - **Looking back:** Same choice for a single-user desktop app. I'd add schema versioning before shipping updates to real users.
 
+### D8. Calculate skill growth from progress instead of saving it in the profile
+
+- **When:** day 2
+- **Area:** architecture
+- **Context:** finishing a unit never changed the learner's profile, so the app didn't show growth and Claude didn't know about newly learned skills.
+- **Options considered:** write the skill into the saved profile when a unit is finished; keep a separate table of learned skills; calculate it from the roadmap and progress.
+- **Choice:** pure functions in `core` calculate the grown profile. A finished unit raises its skill to the level the goal needs, and never lowers one. A skill is saved to the profile only when a re-plan removes its finished unit.
+- **Why:** a saved skill counts as known, so gap analysis would drop the finished unit and its progress from the path. Calculating it can't get out of step and needs no migration. Trade-off: it is recalculated on every render, which is cheap at this size.
+- **Agent's role:** the agent reviewed the product, found the gap and proposed options; I picked the home panel with growing skills. The agent found the goal-change case while planning.
+- **Commits:** see `git log --grep="Decision: D8"`
+
 ## Anything else
 
 - **Limitations:** macOS was the main test platform. Hand-written fallback lessons exist only for Rust, Tokio and Axum; other skills get a checkpoint lesson with a curated link when Claude is unavailable. Free-form skills have no curated resources.
