@@ -40,6 +40,8 @@ pub fn Path() -> Element {
     let mut open_skip = use_signal(|| None::<LessonId>);
     let mut shaking = use_signal(|| None::<LessonId>);
     let mut retrying = use_signal(|| false);
+    // Coming back here without applying an edit cancels it.
+    use_hook(|| app.discard_draft());
 
     let Some(roadmap) = app.roadmap.read().clone() else {
         nav.replace(Route::Home {});
@@ -78,7 +80,7 @@ pub fn Path() -> Element {
         let app = app.clone();
         move || {
             if let Some((u, l)) = current_pos {
-                prefetch_lesson(&app, u, l);
+                prefetch_lesson(&app, u, l, None);
             }
         }
     });

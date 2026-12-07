@@ -58,6 +58,10 @@ pub struct LessonPlan {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Unit {
     pub skill: SkillRef,
+    /// The level finishing this unit gives, fixed when it is planned so a
+    /// later goal change can't lower it. Missing in older saves.
+    #[serde(default)]
+    pub target: Option<Level>,
     pub title: String,
     pub lessons: Vec<LessonPlan>,
 }
@@ -86,6 +90,19 @@ pub struct Roadmap {
 }
 
 impl Roadmap {
+    /// Sets the level each unit teaches to what `goal` needs, or Beginner for
+    /// skills it doesn't name. Units that already have a target keep it.
+    pub fn fill_targets(&mut self, goal: &Goal) {
+        for unit in &mut self.units {
+            unit.target.get_or_insert_with(|| {
+                goal.required
+                    .iter()
+                    .find(|r| r.skill == unit.skill)
+                    .map_or(Level::Beginner, |r| r.min_level)
+            });
+        }
+    }
+
     /// Every lesson in path order, with its unit index and unit.
     pub fn lessons(&self) -> impl Iterator<Item = (usize, &Unit, &LessonPlan)> {
         self.units
@@ -124,14 +141,16 @@ pub enum RoadmapError {
 
 /// The deterministic roadmap used when Claude is off or fails.
 pub fn offline_roadmap(catalog: &SkillCatalog, goal: &Goal, gaps: &[Gap]) -> Roadmap {
-    Roadmap {
+    let mut roadmap = Roadmap {
         units: gaps
             .iter()
             .map(|g| offline_unit(catalog, goal, g))
             .collect(),
         rationale: None,
         source: Source::Offline,
-    }
+    };
+    roadmap.fill_targets(goal);
+    roadmap
 }
 
 /// One offline unit: core concepts, hands-on, checkpoint.
@@ -185,6 +204,7 @@ pub fn offline_unit(catalog: &SkillCatalog, goal: &Goal, gap: &Gap) -> Unit {
         .collect();
     Unit {
         skill: gap.skill.clone(),
+        target: None,
         title: name,
         lessons,
     }
@@ -193,7 +213,7 @@ pub fn offline_unit(catalog: &SkillCatalog, goal: &Goal, gap: &Gap) -> Unit {
 /// Checks a planner's draft against the gaps and repairs what it can:
 /// drops units for skills that aren't gaps (and repeat units for one skill),
 /// clamps minutes, fills uncovered gaps with offline units and puts
-/// ancestors first. Rejects empty units and duplicate lesson ids.
+/// ancestors first. Sets each unit's target level. Rejects empty units and duplicate lesson ids.
 pub fn validate_and_repair(
     catalog: &SkillCatalog,
     goal: &Goal,
@@ -229,11 +249,13 @@ pub fn validate_and_repair(
     if units.is_empty() && !gaps.is_empty() {
         return Err(RoadmapError::Empty);
     }
-    Ok(Roadmap {
+    let mut roadmap = Roadmap {
         units,
         rationale: draft.rationale,
         source: draft.source,
-    })
+    };
+    roadmap.fill_targets(goal);
+    Ok(roadmap)
 }
 
 /// Gaps that no unit in the roadmap covers yet.
@@ -242,6 +264,16 @@ pub fn new_gap_skills(existing: &Roadmap, gaps: &[Gap]) -> Vec<Gap> {
         .filter(|g| !existing.units.iter().any(|u| u.skill == g.skill))
         .cloned()
         .collect()
+}
+
+/// The explanation to show after a re-plan. Under the same goal, the one for
+/// the whole path wins over one that only covers the new units.
+pub fn replanned_rationale(
+    existing: Option<String>,
+    new: Option<String>,
+    goal_changed: bool,
+) -> Option<String> {
+    if goal_changed { new } else { existing.or(new) }
 }
 
 /// Re-plan without disturbing progress: keeps existing units whose skill is
@@ -308,6 +340,7 @@ mod tests {
     fn unit(c: &SkillCatalog, skill: SkillRef, minutes: u32) -> Unit {
         let key = c.key(&skill);
         Unit {
+            target: None,
             title: key.clone(),
             lessons: vec![lesson(&key, "intro", minutes)],
             skill,
@@ -524,5 +557,65 @@ mod tests {
         let fresh = new_gap_skills(&existing, &gaps);
         assert_eq!(fresh.len(), 1);
         assert_eq!(fresh[0].skill, custom("c-serde"));
+    }
+
+    #[test]
+    fn planned_units_get_the_level_the_goal_needs() {
+        let c = SkillCatalog::builtin();
+        let goal = rust_backend_goal(&c);
+        let kubernetes = SkillRef::Graph(88);
+        let mut gaps = rust_backend_gaps(&c);
+        gaps.push(Gap {
+            skill: kubernetes.clone(),
+            origin: GapOrigin::UserAdded,
+        });
+        let draft = Roadmap {
+            units: vec![unit(&c, custom("c-rust"), 10)],
+            rationale: None,
+            source: Source::Ai,
+        };
+        let planned = validate_and_repair(&c, &goal, &gaps, draft).unwrap();
+        let offline = offline_roadmap(&c, &goal, &gaps);
+        for r in [planned, offline] {
+            let target = |s: &SkillRef| r.units.iter().find(|u| &u.skill == s).unwrap().target;
+            assert_eq!(target(&custom("c-rust")), Some(Level::Intermediate));
+            assert_eq!(
+                target(&kubernetes),
+                Some(Level::Beginner),
+                "not in the goal"
+            );
+        }
+    }
+
+    #[test]
+    fn filling_targets_keeps_the_ones_already_set() {
+        let c = SkillCatalog::builtin();
+        let mut r = Roadmap {
+            units: vec![unit(&c, custom("c-rust"), 10)],
+            rationale: None,
+            source: Source::Ai,
+        };
+        r.units[0].target = Some(Level::Expert);
+        r.fill_targets(&rust_backend_goal(&c));
+        assert_eq!(r.units[0].target, Some(Level::Expert));
+    }
+
+    #[test]
+    fn unit_saved_before_targets_still_loads() {
+        let json = r#"{"skill":{"kind":"Custom","value":"c-rust"},"title":"Rust","lessons":[]}"#;
+        let u: Unit = serde_json::from_str(json).unwrap();
+        assert_eq!(u.target, None);
+    }
+
+    #[test]
+    fn rationale_follows_the_goal() {
+        let (old, new) = (Some("old".to_string()), Some("new".to_string()));
+        let pick = |o: &Option<String>, n: &Option<String>, changed| {
+            replanned_rationale(o.clone(), n.clone(), changed)
+        };
+        assert_eq!(pick(&old, &new, false), old, "covers the whole path");
+        assert_eq!(pick(&None, &new, false), new, "the first plan was offline");
+        assert_eq!(pick(&old, &new, true), new);
+        assert_eq!(pick(&old, &None, true), None, "explains another goal");
     }
 }

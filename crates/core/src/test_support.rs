@@ -61,6 +61,7 @@ pub fn roadmap(units: Vec<(SkillRef, Vec<LessonPlan>)>) -> Roadmap {
             .map(|(skill, lessons)| Unit {
                 title: format!("{skill:?}"),
                 skill,
+                target: None,
                 lessons,
             })
             .collect(),

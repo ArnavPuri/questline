@@ -31,6 +31,7 @@ fn prefetch_next(app: &AppState, unit: usize, lesson: usize) {
         let roadmap = app.roadmap.peek();
         let progress = app.progress.peek();
         roadmap.as_ref().and_then(|r| {
+            let this = r.units.get(unit)?.lessons.get(lesson)?.id.clone();
             r.lessons()
                 .map(|(_, _, l)| l)
                 .skip_while(|l| lesson_position(r, &l.id) != Some((unit, lesson)))
@@ -42,10 +43,11 @@ fn prefetch_next(app: &AppState, unit: usize, lesson: usize) {
                     )
                 })
                 .and_then(|l| lesson_position(r, &l.id))
+                .map(|next| (next, this))
         })
     };
-    if let Some((u, l)) = next {
-        prefetch_lesson(app, u, l);
+    if let Some(((u, l), this)) = next {
+        prefetch_lesson(app, u, l, Some(&this));
     }
 }
 

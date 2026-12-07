@@ -31,7 +31,7 @@ Tests, lints and a live API check:
 ```sh
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
-ANTHROPIC_API_KEY=... cargo run -p questline-llm --example smoke   # plans a roadmap and writes a lesson
+ANTHROPIC_API_KEY=... cargo run -p questline-llm --example smoke   # plans a roadmap, writes a lesson and explains a wrong answer
 ```
 
 ## The five capabilities

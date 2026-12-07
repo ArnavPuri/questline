@@ -2,14 +2,12 @@
 
 use dioxus::prelude::*;
 use questline_core::{
-    Gap, GapOrigin, Goal, GoalKind, KnownSkill, Level, Profile, RequiredSkill, SkillRef, Source,
-    analyze, bank_removed_skills, builtin_templates, free_form,
+    GapOrigin, Goal, GoalKind, KnownSkill, Level, Profile, RequiredSkill, SkillRef, Source,
+    builtin_templates, free_form, reanalyze,
 };
 
-use questline_core::gap::order_after_ancestors;
-
 use crate::routes::Route;
-use crate::state::use_app;
+use crate::state::{Draft, use_app};
 
 const STEPS: [&str; 4] = ["You", "Your skills", "Your goal", "Daily time"];
 const DAILY_CHOICES: [(u32, &str); 3] = [(10, "Casual"), (20, "Regular"), (30, "Serious")];
@@ -42,7 +40,7 @@ fn unchanged_goal(saved: Option<&Goal>, text: &str) -> Option<Goal> {
 pub fn Onboarding(start: usize) -> Element {
     let app = use_app();
     let nav = use_navigator();
-    let existing = app.profile.peek().clone();
+    let existing = app.profile.peek().is_some().then(|| app.editing().profile);
     let editing = existing.is_some();
     let has_path = app.roadmap.read().is_some();
 
@@ -103,6 +101,8 @@ pub fn Onboarding(start: usize) -> Element {
             let saved_goal = saved_goal.clone();
             spawn(async move {
                 busy.set(true);
+                let before = app.editing();
+                let mut error = None;
                 let (goal, ai_suggested) = 'goal: {
                     match choice() {
                         Some(GoalChoice::Template(id)) => {
@@ -112,9 +112,8 @@ pub fn Onboarding(start: usize) -> Element {
                         Some(GoalChoice::Custom) => {
                             let text = custom_text().trim().to_string();
                             if let Some(goal) = unchanged_goal(saved_goal.as_ref(), &text) {
-                                let was_ai = app
+                                let was_ai = before
                                     .gaps
-                                    .peek()
                                     .iter()
                                     .any(|g| g.origin == GapOrigin::AiSuggested);
                                 break 'goal (
@@ -126,10 +125,7 @@ pub fn Onboarding(start: usize) -> Element {
                                 );
                             }
                             let planned = app.planner.suggest_skills(&text).await;
-                            if let Some(e) = &planned.error {
-                                let mut last_error = app.last_error;
-                                last_error.set(Some(e.clone()));
-                            }
+                            error = planned.error;
                             if planned.value.is_empty() {
                                 note.set(Some(
                                 "We couldn't match that goal to skills. Add them on the next screen.".into(),
@@ -159,48 +155,24 @@ pub fn Onboarding(start: usize) -> Element {
                     busy.set(false);
                     return;
                 };
-                let mut profile = Profile {
+                let profile = Profile {
                     name: name().trim().to_string(),
                     known: known(),
                     goal: Some(goal.clone()),
                     daily_minutes: daily(),
                 };
-                let mut gaps: Vec<Gap> = analyze(&app.catalog, &profile, &goal)
-                    .into_iter()
-                    .map(|mut g| {
-                        if ai_suggested && g.origin == GapOrigin::Goal {
-                            g.origin = GapOrigin::AiSuggested;
-                        }
-                        g
-                    })
-                    .collect();
-                // Skills the learner added by hand stay on the path.
-                for added in app
-                    .gaps
-                    .peek()
-                    .iter()
-                    .filter(|g| g.origin == GapOrigin::UserAdded)
-                {
-                    if !gaps.iter().any(|g| g.skill == added.skill) {
-                        gaps.push(added.clone());
+                let mut gaps =
+                    reanalyze(&app.catalog, &before.profile, &before.gaps, &profile, &goal);
+                if ai_suggested {
+                    for gap in gaps.iter_mut().filter(|g| g.origin == GapOrigin::Goal) {
+                        gap.origin = GapOrigin::AiSuggested;
                     }
                 }
-                let gaps = order_after_ancestors(&app.catalog, gaps);
-                // Skills learned under the old goal that leave the path with it.
-                if let Some(roadmap) = app.roadmap.peek().as_ref() {
-                    let learned_under = Profile {
-                        goal: saved_goal,
-                        ..profile.clone()
-                    };
-                    profile.known =
-                        bank_removed_skills(&learned_under, roadmap, &gaps, &app.progress.peek())
-                            .known;
-                }
-                let mut p = app.profile;
-                p.set(Some(profile));
-                let mut gs = app.gaps;
-                gs.set(gaps);
-                app.persist();
+                app.propose(Draft {
+                    profile,
+                    gaps,
+                    error,
+                });
                 busy.set(false);
                 nav.push(Route::GapReview {});
             });

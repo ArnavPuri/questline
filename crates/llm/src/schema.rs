@@ -80,6 +80,7 @@ impl AiRoadmap {
                     })
                     .collect();
                 Some(Unit {
+                    target: None,
                     skill,
                     title: u.title,
                     lessons,

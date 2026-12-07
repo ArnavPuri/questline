@@ -4,10 +4,12 @@
 //! profile: gap analysis would treat a saved skill as known and drop its
 //! finished unit from the path.
 
+use chrono::NaiveDate;
+
 use crate::gap::Gap;
 use crate::profile::{KnownSkill, Level, Profile};
 use crate::progress::Progress;
-use crate::roadmap::{Roadmap, Unit};
+use crate::roadmap::{LessonId, Roadmap, Unit};
 use crate::skill::SkillRef;
 
 /// Where a skill stands on the learner's path.
@@ -68,15 +70,28 @@ pub fn skill_rows(profile: &Profile, roadmap: &Roadmap, progress: &Progress) -> 
     rows
 }
 
-/// The profile with every learned skill raised to the level the goal needs,
-/// or Beginner for skills the goal doesn't name. Levels never go down.
+/// The profile with every learned skill raised to its unit's target level.
+/// Levels never go down.
 pub fn grown_profile(profile: &Profile, roadmap: &Roadmap, progress: &Progress) -> Profile {
     with_learned(profile, roadmap.units.iter(), progress)
 }
 
+/// `grown_profile` as it will be once `finishing` is done, for writing the
+/// lesson after it ahead of time.
+pub fn grown_profile_after(
+    profile: &Profile,
+    roadmap: &Roadmap,
+    progress: &Progress,
+    finishing: &LessonId,
+) -> Profile {
+    let mut progress = progress.clone();
+    progress.complete(finishing.clone(), 100, NaiveDate::default());
+    grown_profile(profile, roadmap, &progress)
+}
+
 /// The profile to save when the path is about to cover only `staying`:
 /// learned skills that leave the path are kept, since no unit is left to
-/// calculate them from. Pass the goal they were learned under.
+/// calculate them from.
 pub fn bank_removed_skills(
     profile: &Profile,
     roadmap: &Roadmap,
@@ -98,9 +113,14 @@ fn done_count(unit: &Unit, progress: &Progress) -> usize {
 }
 
 /// Finished with at least one lesson done: a unit that was skipped from
-/// start to end teaches nothing new.
+/// start to end teaches nothing new. Lessons the planner would skip are never
+/// required, so doing one anyway can't take the skill away.
 fn is_learned(unit: &Unit, progress: &Progress) -> bool {
-    done_count(unit, progress) > 0 && unit.lessons.iter().all(|l| !progress.is_open(l))
+    done_count(unit, progress) > 0
+        && unit
+            .lessons
+            .iter()
+            .all(|l| l.skip_reason.is_some() || progress.done.contains_key(&l.id))
 }
 
 fn with_learned<'a>(
@@ -110,12 +130,7 @@ fn with_learned<'a>(
 ) -> Profile {
     let mut grown = profile.clone();
     for unit in units.filter(|u| is_learned(u, progress)) {
-        let target = profile
-            .goal
-            .iter()
-            .flat_map(|g| &g.required)
-            .find(|r| r.skill == unit.skill)
-            .map_or(Level::Beginner, |r| r.min_level);
+        let target = unit.target.unwrap_or(Level::Beginner);
         match grown.known.iter_mut().find(|k| k.skill == unit.skill) {
             Some(k) => k.level = k.level.max(target),
             None => grown.known.push(KnownSkill {
@@ -132,7 +147,6 @@ fn with_learned<'a>(
 mod tests {
     use super::*;
     use crate::gap::GapOrigin;
-    use crate::roadmap::LessonId;
     use crate::skill::SkillCatalog;
     use crate::test_support::*;
 
@@ -150,7 +164,7 @@ mod tests {
 
     /// rust: a, b (skipped), c; docker: d; kubernetes (not in the goal): e
     fn path() -> Roadmap {
-        roadmap(vec![
+        let mut r = roadmap(vec![
             (
                 custom("c-rust"),
                 vec![
@@ -161,7 +175,9 @@ mod tests {
             ),
             (DOCKER, vec![plan("g13", "d", 10, false)]),
             (KUBERNETES, vec![plan("g88", "e", 10, false)]),
-        ])
+        ]);
+        r.fill_targets(&rust_backend_goal(&SkillCatalog::builtin()));
+        r
     }
 
     fn done(ids: &[&str]) -> Progress {
@@ -288,5 +304,40 @@ mod tests {
     fn unfinished_skill_is_not_banked() {
         let banked = bank_removed_skills(&learner(), &path(), &[], &done(&["c-rust/a"]));
         assert_eq!(banked, learner());
+    }
+
+    #[test]
+    fn changing_the_goal_does_not_lower_a_learned_level() {
+        let p = done(&["c-rust/a", "c-rust/c"]);
+        let other_goal = Profile {
+            goal: None,
+            ..learner()
+        };
+        let grown = grown_profile(&other_goal, &path(), &p);
+        assert_eq!(grown.level_of(&custom("c-rust")), Some(Level::Intermediate));
+        let banked = bank_removed_skills(&other_goal, &path(), &[], &p);
+        assert_eq!(
+            banked.level_of(&custom("c-rust")),
+            Some(Level::Intermediate)
+        );
+    }
+
+    #[test]
+    fn taking_back_a_skipped_lesson_keeps_the_learned_skill() {
+        let mut p = done(&["c-rust/a", "c-rust/c"]);
+        p.unskip(LessonId("c-rust/b".into()));
+        let grown = grown_profile(&learner(), &path(), &p);
+        assert_eq!(grown.level_of(&custom("c-rust")), Some(Level::Intermediate));
+    }
+
+    #[test]
+    fn finishing_a_unit_counts_for_the_lesson_written_ahead() {
+        let p = done(&["c-rust/a"]);
+        let last = LessonId("c-rust/c".into());
+        let after = grown_profile_after(&learner(), &path(), &p, &last);
+        assert_eq!(after.level_of(&custom("c-rust")), Some(Level::Intermediate));
+        let first = LessonId("c-rust/a".into());
+        let after = grown_profile_after(&learner(), &path(), &Progress::default(), &first);
+        assert_eq!(after, learner(), "the unit isn't finished yet");
     }
 }

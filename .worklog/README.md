@@ -133,9 +133,9 @@ The first command should list the commits for that decision. The second should s
 - **Area:** architecture
 - **Context:** finishing a unit never changed the learner's profile, so the app didn't show growth and Claude didn't know about newly learned skills.
 - **Options considered:** write the skill into the saved profile when a unit is finished; keep a separate table of learned skills; calculate it from the roadmap and progress.
-- **Choice:** pure functions in `core` calculate the grown profile. A finished unit raises its skill to the level the goal needs, and never lowers one. A skill is saved to the profile only when a re-plan removes its finished unit.
+- **Choice:** pure functions in `core` calculate the grown profile. A finished unit raises its skill to the level the goal needed when the unit was planned, and never lowers one. A skill is saved to the profile only when a re-plan removes its finished unit.
 - **Why:** a saved skill counts as known, so gap analysis would drop the finished unit and its progress from the path. Calculating it can't get out of step and needs no migration. Trade-off: it is recalculated on every render, which is cheap at this size.
-- **Agent's role:** the agent reviewed the product, found the gap and proposed options; I picked the home panel with growing skills. The agent found the goal-change case while planning.
+- **Agent's role:** the agent reviewed the product, found the gap and proposed options; I picked the home panel with growing skills. The agent found the goal-change case while planning. A second agent reviewed the branch and found that cancelling a goal change still saved it, so edits are now a draft until the plan diff is applied.
 - **Commits:** see `git log --grep="Decision: D8"`
 
 ### D9. A tutor call on wrong answers, with the lesson itself as the fallback
@@ -152,5 +152,5 @@ The first command should list the commits for that decision. The second should s
 ## Anything else
 
 - **Limitations:** macOS was the main test platform. Hand-written fallback lessons exist only for Rust, Tokio and Axum; other skills get a checkpoint lesson with a curated link when Claude is unavailable. Free-form skills have no curated resources.
-- **Shortcuts:** UI flows were checked by running the app; the domain and LLM layers carry the automated tests. Changing the goal saves the new goal before the plan diff is applied.
+- **Shortcuts:** UI flows were checked by running the app; the domain and LLM layers carry the automated tests.
 - **Next:** stream the roadmap so units appear as Claude writes them; spaced-repetition review lessons; let Claude explain a plan diff in one sentence.

@@ -2,13 +2,13 @@
 
 use dioxus::prelude::*;
 use questline_core::gap::order_after_ancestors;
-use questline_core::{Gap, GapOrigin, SkillRef, bank_removed_skills, free_form};
+use questline_core::{Gap, GapOrigin, SkillRef, free_form};
 
 use questline_core::Roadmap;
 
 use crate::components::PlanDiffModal;
 use crate::routes::Route;
-use crate::state::{rebuild_roadmap, use_app};
+use crate::state::{Draft, rebuild_roadmap, use_app};
 
 /// A re-plan waiting for the learner to apply or cancel it.
 #[derive(Clone, PartialEq)]
@@ -44,25 +44,24 @@ fn empty_gaps_message(goal_mapped: bool) -> &'static str {
 pub fn GapReview() -> Element {
     let app = use_app();
     let nav = use_navigator();
-    let mut gaps = use_signal(|| app.gaps.peek().clone());
+    let editing = app.editing();
+    let mut gaps = use_signal(|| editing.gaps.clone());
     let mut query = use_signal(String::new);
     let mut pending = use_signal(|| None::<Pending>);
     let mut computing = use_signal(|| false);
     let catalog = app.catalog.clone();
 
-    let goal_title = app
+    let goal_title = editing
         .profile
-        .read()
+        .goal
         .as_ref()
-        .and_then(|p| p.goal.as_ref())
         .map(|g| g.title.clone())
         .unwrap_or_else(|| "your goal".into());
     let has_roadmap = app.roadmap.read().is_some();
-    let goal_mapped = app
+    let goal_mapped = editing
         .profile
-        .read()
+        .goal
         .as_ref()
-        .and_then(|p| p.goal.as_ref())
         .is_some_and(|g| !g.required.is_empty());
 
     let add = {
@@ -104,12 +103,13 @@ pub fn GapReview() -> Element {
             let app = app.clone();
             spawn(async move {
                 computing.set(true);
-                let planned = rebuild_roadmap(app.clone(), gaps()).await;
+                let planned_for = gaps();
+                let planned = rebuild_roadmap(app.clone(), planned_for.clone()).await;
                 computing.set(false);
                 pending.set(Some(Pending {
                     before,
                     after: planned.value,
-                    gaps: gaps(),
+                    gaps: planned_for,
                     error: planned.error.map(|e| {
                         format!("Claude was unavailable ({e}), so new units use the built-in plan.")
                     }),
@@ -135,19 +135,7 @@ pub fn GapReview() -> Element {
                     eprintln!("questline: couldn't clear lesson cache: {e}");
                 }
             }
-            let mut profile = app.profile;
-            let banked = profile
-                .peek()
-                .as_ref()
-                .map(|known| bank_removed_skills(known, &p.before, &p.gaps, &app.progress.peek()));
-            profile.set(banked);
-            let mut stored_gaps = app.gaps;
-            stored_gaps.set(p.gaps);
-            let mut roadmap = app.roadmap;
-            roadmap.set(Some(p.after));
-            let mut last_error = app.last_error;
-            last_error.set(p.error);
-            app.persist();
+            app.apply(p.after, p.gaps, p.error);
             pending.set(None);
             nav.push(Route::Path {});
         }
@@ -167,6 +155,9 @@ pub fn GapReview() -> Element {
                     } else {
                         ", you have {count} skills to learn. Remove any you already know."
                     }
+                }
+                if let Some(e) = editing.error.as_ref() {
+                    p { class: "note", "Claude was unavailable ({e}), so your goal was matched to skills by name." }
                 }
                 div { class: "gap-list",
                     for (i, g) in gaps().into_iter().enumerate() {
@@ -222,7 +213,13 @@ pub fn GapReview() -> Element {
                         if has_roadmap {
                             button { class: "btn ghost", onclick: move |_| { nav.push(Route::Path {}); }, "Back to path" }
                         }
-                        button { class: "btn ghost", onclick: move |_| { nav.push(Route::Onboarding { start: 1 }); }, "Edit profile" }
+                        button { class: "btn ghost", onclick: {
+                            let app = app.clone();
+                            move |_| {
+                                app.propose(Draft { gaps: gaps(), ..app.editing() });
+                                nav.push(Route::Onboarding { start: 1 });
+                            }
+                        }, "Edit profile" }
                     }
                     button { class: "btn primary big", disabled: computing(), onclick: confirm,
                         if computing() { span { class: "spinner small" } " Planning changes…" }

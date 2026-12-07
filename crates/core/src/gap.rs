@@ -50,6 +50,33 @@ pub fn analyze(catalog: &SkillCatalog, profile: &Profile, goal: &Goal) -> Vec<Ga
     order_after_ancestors(catalog, gaps)
 }
 
+/// `analyze` after the learner edits their profile or goal. `gaps` is the list
+/// they had for `before`: skills they added to it stay, and skills they
+/// removed ("I know this") don't come back.
+pub fn reanalyze(
+    catalog: &SkillCatalog,
+    before: &Profile,
+    gaps: &[Gap],
+    profile: &Profile,
+    goal: &Goal,
+) -> Vec<Gap> {
+    let listed = |list: &[Gap], skill: &SkillRef| list.iter().any(|g| &g.skill == skill);
+    let mut removed = before
+        .goal
+        .as_ref()
+        .map_or_else(Vec::new, |g| analyze(catalog, before, g));
+    removed.retain(|g| !listed(gaps, &g.skill));
+
+    let mut next = analyze(catalog, profile, goal);
+    next.retain(|g| !listed(&removed, &g.skill));
+    for added in gaps.iter().filter(|g| g.origin == GapOrigin::UserAdded) {
+        if !listed(&next, &added.skill) {
+            next.push(added.clone());
+        }
+    }
+    order_after_ancestors(catalog, next)
+}
+
 /// Stable reorder so every gap comes after its ancestors in the list.
 pub fn order_after_ancestors(catalog: &SkillCatalog, gaps: Vec<Gap>) -> Vec<Gap> {
     order_by_ancestry(catalog, gaps, |g| &g.skill)
@@ -123,6 +150,7 @@ pub fn free_form(catalog: &SkillCatalog, name: &str) -> SkillRef {
 mod tests {
     use super::*;
     use crate::profile::{GoalKind, KnownSkill, RequiredSkill, builtin_templates};
+    use crate::test_support;
 
     fn known(id: u32, level: Level, years: f32) -> KnownSkill {
         KnownSkill {
@@ -219,5 +247,46 @@ mod tests {
         let c = SkillCatalog::builtin();
         let m = match_keywords(&c, "I want to build Next.js apps on AWS.");
         assert!(m.contains(&SkillRef::Graph(113)) && m.contains(&SkillRef::Graph(17)));
+    }
+
+    #[test]
+    fn editing_keeps_added_skills_and_leaves_removed_ones_out() {
+        let c = SkillCatalog::builtin();
+        let goal = test_support::rust_backend_goal(&c);
+        let before = Profile {
+            goal: Some(goal.clone()),
+            ..python_dev()
+        };
+        let kubernetes = Gap {
+            skill: SkillRef::Graph(88),
+            origin: GapOrigin::UserAdded,
+        };
+        let mut gaps = test_support::rust_backend_gaps(&c);
+        gaps.retain(|g| g.skill != test_support::custom("c-serde"));
+        gaps.push(kubernetes.clone());
+        // SQL is no longer known, so PostgreSQL needs it again.
+        let mut edited = before.clone();
+        edited.known.retain(|k| k.skill != SkillRef::Graph(92));
+
+        let same = reanalyze(&c, &before, &gaps, &before, &goal);
+        assert_eq!(same.len(), gaps.len());
+        assert!(same.contains(&kubernetes));
+        assert!(
+            same.iter()
+                .all(|g| g.skill != test_support::custom("c-serde"))
+        );
+
+        let new = analyze(&c, &edited, &goal).len() - analyze(&c, &before, &goal).len();
+        assert!(new > 0, "the edit opens a gap");
+        let after = reanalyze(&c, &before, &gaps, &edited, &goal);
+        assert_eq!(after.len(), gaps.len() + new);
+    }
+
+    #[test]
+    fn first_analysis_removes_nothing() {
+        let c = SkillCatalog::builtin();
+        let goal = test_support::rust_backend_goal(&c);
+        let got = reanalyze(&c, &Profile::default(), &[], &python_dev(), &goal);
+        assert_eq!(got, test_support::rust_backend_gaps(&c));
     }
 }
