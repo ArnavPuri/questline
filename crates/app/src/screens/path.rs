@@ -6,7 +6,7 @@ use std::time::Duration;
 use dioxus::prelude::*;
 use questline_core::{LessonId, LessonStatus, Source};
 
-use crate::components::{TopBar, fmt_minutes};
+use crate::components::{SidePanel, TopBar, fmt_minutes};
 use crate::routes::Route;
 use crate::state::{lesson_position, prefetch_lesson, rebuild_from, use_app};
 
@@ -19,8 +19,8 @@ fn offset_px(i: usize) -> f32 {
 const TOP_BAR_PX: f64 = 56.0;
 
 /// Whether an element is fully visible below the top bar. The path only scrolls
-/// to the current lesson when it isn't, so a new path opens on its goal, plan
-/// and any offline banner. (Dioxus 0.7.10 ignores `ScrollLogicalPosition`.)
+/// to the current lesson when it isn't, so a new path opens on its goal and
+/// side panel. (Dioxus 0.7.10 ignores `ScrollLogicalPosition`.)
 async fn in_view(e: &MountedEvent) -> bool {
     let window = dioxus::desktop::window();
     let height = window
@@ -137,15 +137,13 @@ pub fn Path() -> Element {
     rsx! {
         TopBar {}
         div { class: "path-screen",
+            div { class: "path-head",
             div { class: "goal-header",
                 div { class: "goal-title", "🎯 {goal_title}" }
                 div { class: "goal-meta",
                     "{percent}% · ~{fmt_minutes(remaining)} left · on track for {eta.format(\"%b %-d\")}"
                 }
                 div { class: "progress", div { class: "progress-fill", style: "width: {percent}%" } }
-                if let Some(r) = roadmap.rationale.as_ref() {
-                    p { class: "rationale", "✨ {r}" }
-                }
             }
 
             if offline {
@@ -188,7 +186,10 @@ pub fn Path() -> Element {
                         div { class: "up-next done", div { class: "up-next-title", "🎉 All caught up! Every lesson is done." } }
                     },
                 }
-
+            }
+            }
+            SidePanel {}
+            if !roadmap.units.is_empty() {
                 div { class: "trail-path",
                     for (u, unit) in roadmap.units.iter().enumerate() {
                         div { key: "unit-{u}", class: "unit-banner",
@@ -228,7 +229,7 @@ pub fn Path() -> Element {
                                         }
                                         button { class: "{class}{shake}", title: "{title}",
                                             onmounted: move |e| async move {
-                                                if status == LessonStatus::Current && !in_view(&e).await {
+                                                if status == LessonStatus::Current && !offline && !in_view(&e).await {
                                                     let _ = e.data().scroll_to(ScrollBehavior::Smooth).await;
                                                 }
                                             },

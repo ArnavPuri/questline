@@ -94,6 +94,15 @@ impl GameState {
         level_for(self.xp)
     }
 
+    /// Minutes of lessons finished on `today`.
+    pub fn minutes_done(&self, today: NaiveDate) -> u32 {
+        if self.minutes_on == Some(today) {
+            self.minutes_today
+        } else {
+            0
+        }
+    }
+
     /// Checks the streak when the app opens. Missed days are covered by
     /// freezes when there are enough; otherwise the streak resets to 0.
     pub fn on_app_open(&mut self, today: NaiveDate) -> DayCheck {
@@ -314,6 +323,13 @@ mod tests {
         let d = g.record_lesson(day(7), 10, false, false, 20);
         assert_eq!(d.xp_gained, 10);
         assert_eq!(g.minutes_today, 10);
+    }
+
+    #[test]
+    fn minutes_done_start_over_each_day() {
+        let mut g = GameState::new();
+        g.record_lesson(day(6), 15, false, false, 20);
+        assert_eq!((g.minutes_done(day(6)), g.minutes_done(day(7))), (15, 0));
     }
 
     #[test]

@@ -4,6 +4,7 @@
 //! profile: gap analysis would treat a saved skill as known and drop its
 //! finished unit from the path.
 
+use crate::gap::Gap;
 use crate::profile::{KnownSkill, Level, Profile};
 use crate::progress::Progress;
 use crate::roadmap::{Roadmap, Unit};
@@ -73,19 +74,20 @@ pub fn grown_profile(profile: &Profile, roadmap: &Roadmap, progress: &Progress) 
     with_learned(profile, roadmap.units.iter(), progress)
 }
 
-/// The profile to save when `after` replaces `before`: learned skills whose
-/// unit leaves the path are kept, since nothing is left to calculate them from.
+/// The profile to save when the path is about to cover only `staying`:
+/// learned skills that leave the path are kept, since no unit is left to
+/// calculate them from. Pass the goal they were learned under.
 pub fn bank_removed_skills(
     profile: &Profile,
-    before: &Roadmap,
-    after: &Roadmap,
+    roadmap: &Roadmap,
+    staying: &[Gap],
     progress: &Progress,
 ) -> Profile {
-    let removed = before
+    let leaving = roadmap
         .units
         .iter()
-        .filter(|u| !after.units.iter().any(|a| a.skill == u.skill));
-    with_learned(profile, removed, progress)
+        .filter(|u| !staying.iter().any(|g| g.skill == u.skill));
+    with_learned(profile, leaving, progress)
 }
 
 fn done_count(unit: &Unit, progress: &Progress) -> usize {
@@ -129,6 +131,7 @@ fn with_learned<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::gap::GapOrigin;
     use crate::roadmap::LessonId;
     use crate::skill::SkillCatalog;
     use crate::test_support::*;
@@ -257,12 +260,18 @@ mod tests {
         assert!(rows.iter().all(|r| r.skill != KUBERNETES));
     }
 
+    fn gap(skill: SkillRef) -> Gap {
+        Gap {
+            skill,
+            origin: GapOrigin::Goal,
+        }
+    }
+
     #[test]
-    fn learned_skill_is_banked_only_when_its_unit_leaves_the_path() {
+    fn learned_skill_is_banked_only_when_it_leaves_the_path() {
         let p = done(&["c-rust/a", "c-rust/c", "g13/d"]);
-        let mut after = path();
-        after.units.remove(0);
-        let banked = bank_removed_skills(&learner(), &path(), &after, &p);
+        let staying = [gap(DOCKER), gap(KUBERNETES)];
+        let banked = bank_removed_skills(&learner(), &path(), &staying, &p);
         assert_eq!(
             banked.level_of(&custom("c-rust")),
             Some(Level::Intermediate)
@@ -270,11 +279,14 @@ mod tests {
         assert_eq!(
             banked.level_of(&DOCKER),
             Some(Level::Beginner),
-            "its unit is still there"
+            "still on the path"
         );
-        assert_eq!(
-            bank_removed_skills(&learner(), &path(), &path(), &p),
-            learner()
-        );
+        assert_eq!(banked.level_of(&KUBERNETES), None);
+    }
+
+    #[test]
+    fn unfinished_skill_is_not_banked() {
+        let banked = bank_removed_skills(&learner(), &path(), &[], &done(&["c-rust/a"]));
+        assert_eq!(banked, learner());
     }
 }

@@ -319,8 +319,8 @@ mod seed {
         builtin_templates, offline_roadmap,
     };
 
-    /// Writes a demo database (a Python dev on the Rust backend path, one
-    /// lesson done) for manual UI checks:
+    /// Writes a demo database (a Python dev on the Rust backend path, one unit
+    /// done and a missed day) for manual UI checks:
     /// `QUESTLINE_SEED=/tmp/q.db cargo test -p questline-app seed -- --ignored`
     #[test]
     #[ignore = "writes a database file for manual UI checks"]
@@ -352,11 +352,17 @@ mod seed {
         let gaps = analyze(&c, &profile, &goal);
         let mut roadmap = offline_roadmap(&c, &goal, &gaps);
         roadmap.units[0].lessons[1].skip_reason = Some("You already know this from Python.".into());
-        let mut progress = Progress::default();
         let today = chrono::Local::now().date_naive();
-        progress.complete(roadmap.units[0].lessons[0].id.clone(), 100, today);
+        let two_days_ago = today - chrono::Days::new(2);
+        let mut progress = Progress::default();
         let mut game = GameState::new();
-        game.record_lesson(today, 15, true, false, 20);
+        // The Rust unit is finished, yesterday was missed, Serde is started.
+        for (unit, lesson, on) in [(0, 0, two_days_ago), (0, 2, two_days_ago), (1, 0, today)] {
+            game.on_app_open(on);
+            let done = &roadmap.units[unit].lessons[lesson];
+            progress.complete(done.id.clone(), 100, on);
+            game.record_lesson(on, done.minutes, true, lesson == 2, 20);
+        }
         s.save(DocKey::Profile, &profile).unwrap();
         s.save(DocKey::Gaps, &gaps).unwrap();
         s.save(DocKey::Roadmap, &roadmap).unwrap();

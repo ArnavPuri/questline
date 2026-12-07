@@ -9,8 +9,9 @@ use crate::screens::{Building, GapReview, Home, Lesson, Onboarding, Path, Settin
 pub enum Route {
     #[route("/")]
     Home {},
-    #[route("/onboarding")]
-    Onboarding {},
+    /// `start` is the first step shown: 0 for a new learner, 1 skills, 2 goal.
+    #[route("/onboarding/:start")]
+    Onboarding { start: usize },
     #[route("/gaps")]
     GapReview {},
     #[route("/building")]

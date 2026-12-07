@@ -10,7 +10,7 @@ use chrono::{Duration, Local, NaiveDate};
 use dioxus::prelude::*;
 use questline_core::{
     DayCheck, GameState, Gap, Goal, GoalKind, LessonContent, LessonId, Profile, Progress, Roadmap,
-    SkillCatalog, merge_new_units, new_gap_skills, resources_for,
+    SkillCatalog, grown_profile, merge_new_units, new_gap_skills, resources_for,
 };
 use questline_llm::{ClaudePlanner, LessonRequest, PlanRequest, Planned, ResilientPlanner};
 use serde::{Deserialize, Serialize};
@@ -195,6 +195,15 @@ impl AppState {
             })
     }
 
+    /// The profile including skills learned on the path, for Claude.
+    pub fn grown_profile(&self) -> Profile {
+        let profile = self.profile.peek().clone().unwrap_or_default();
+        match self.roadmap.peek().as_ref() {
+            Some(r) => grown_profile(&profile, r, &self.progress.peek()),
+            None => profile,
+        }
+    }
+
     /// Saves every document. Failures surface as a toast, never a crash.
     pub fn persist(&self) {
         let result = (|| {
@@ -267,7 +276,7 @@ pub async fn rebuild_from(
     existing: Option<Roadmap>,
     gaps: Vec<Gap>,
 ) -> Planned<Roadmap> {
-    let profile = app.profile.peek().clone().unwrap_or_default();
+    let profile = app.grown_profile();
     let goal = profile.goal.clone().unwrap_or_else(|| Goal {
         kind: GoalKind::Stack,
         title: "My goal".into(),
@@ -315,7 +324,7 @@ pub fn lesson_request(app: &AppState, unit_idx: usize, lesson_idx: usize) -> Opt
     let unit = roadmap.units.get(unit_idx)?;
     let lesson = unit.lessons.get(lesson_idx)?;
     Some(LessonRequest {
-        profile: app.profile.peek().clone().unwrap_or_default(),
+        profile: app.grown_profile(),
         unit: unit.clone(),
         lesson: lesson.clone(),
         roadmap_source: roadmap.source,

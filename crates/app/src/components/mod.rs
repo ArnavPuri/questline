@@ -3,11 +3,13 @@
 mod celebrate;
 mod inline_code;
 mod plan_diff;
+mod side_panel;
 mod top_bar;
 
 pub use celebrate::{Celebrate, CelebrateKind};
 pub use inline_code::InlineCode;
 pub use plan_diff::PlanDiffModal;
+pub use side_panel::SidePanel;
 pub use top_bar::TopBar;
 
 /// "45m", "2h 05m".

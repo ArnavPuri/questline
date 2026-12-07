@@ -18,11 +18,7 @@ pub fn TopBar() -> Element {
     let level = level_for(game.xp);
     let (floor, next) = (level_floor(level), level_floor(level + 1));
     let level_pct = (game.xp - floor) * 100 / (next - floor).max(1);
-    let minutes_today = if game.minutes_on == Some(today) {
-        game.minutes_today
-    } else {
-        0
-    };
+    let minutes_today = game.minutes_done(today);
     let ring_pct = (minutes_today as f32 / daily as f32).min(1.0);
     let dash = format!("{:.2} {RING}", ring_pct * RING);
     let goal_done = ring_pct >= 1.0;

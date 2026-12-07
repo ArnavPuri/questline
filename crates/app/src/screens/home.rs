@@ -13,7 +13,7 @@ pub fn Home() -> Element {
     let nav = use_navigator();
     use_effect(move || {
         let target = if app.profile.peek().is_none() {
-            Route::Onboarding {}
+            Route::Onboarding { start: 0 }
         } else if app.roadmap.peek().is_none() {
             Route::GapReview {}
         } else {

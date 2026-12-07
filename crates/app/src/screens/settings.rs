@@ -109,7 +109,7 @@ pub fn Settings() -> Element {
                     }
                     div { class: "dev-buttons",
                         button { class: "btn", onclick: move |_| { nav.push(Route::GapReview {}); }, "Edit skill gaps" }
-                        button { class: "btn", onclick: move |_| { nav.push(Route::Onboarding {}); }, "Change goal" }
+                        button { class: "btn", onclick: move |_| { nav.push(Route::Onboarding { start: 2 }); }, "Change goal" }
                     }
                 }
 

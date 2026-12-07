@@ -2,7 +2,7 @@
 
 use dioxus::prelude::*;
 use questline_core::gap::order_after_ancestors;
-use questline_core::{Gap, GapOrigin, SkillRef, free_form};
+use questline_core::{Gap, GapOrigin, SkillRef, bank_removed_skills, free_form};
 
 use questline_core::Roadmap;
 
@@ -135,6 +135,12 @@ pub fn GapReview() -> Element {
                     eprintln!("questline: couldn't clear lesson cache: {e}");
                 }
             }
+            let mut profile = app.profile;
+            let banked = profile
+                .peek()
+                .as_ref()
+                .map(|known| bank_removed_skills(known, &p.before, &p.gaps, &app.progress.peek()));
+            profile.set(banked);
             let mut stored_gaps = app.gaps;
             stored_gaps.set(p.gaps);
             let mut roadmap = app.roadmap;
@@ -216,7 +222,7 @@ pub fn GapReview() -> Element {
                         if has_roadmap {
                             button { class: "btn ghost", onclick: move |_| { nav.push(Route::Path {}); }, "Back to path" }
                         }
-                        button { class: "btn ghost", onclick: move |_| { nav.push(Route::Onboarding {}); }, "Edit profile" }
+                        button { class: "btn ghost", onclick: move |_| { nav.push(Route::Onboarding { start: 1 }); }, "Edit profile" }
                     }
                     button { class: "btn primary big", disabled: computing(), onclick: confirm,
                         if computing() { span { class: "spinner small" } " Planning changes…" }

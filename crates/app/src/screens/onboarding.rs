@@ -3,7 +3,7 @@
 use dioxus::prelude::*;
 use questline_core::{
     Gap, GapOrigin, Goal, GoalKind, KnownSkill, Level, Profile, RequiredSkill, SkillRef, Source,
-    analyze, builtin_templates, free_form,
+    analyze, bank_removed_skills, builtin_templates, free_form,
 };
 
 use questline_core::gap::order_after_ancestors;
@@ -29,14 +29,24 @@ enum GoalChoice {
     Custom,
 }
 
+/// The saved goal when its free text wasn't changed, so editing skills
+/// doesn't ask Claude again. A goal that matched no skills is tried again.
+fn unchanged_goal(saved: Option<&Goal>, text: &str) -> Option<Goal> {
+    saved
+        .filter(|g| g.template_id.is_none() && !g.required.is_empty())
+        .filter(|g| g.title == text.trim())
+        .cloned()
+}
+
 #[component]
-pub fn Onboarding() -> Element {
+pub fn Onboarding(start: usize) -> Element {
     let app = use_app();
     let nav = use_navigator();
     let existing = app.profile.peek().clone();
     let editing = existing.is_some();
+    let has_path = app.roadmap.read().is_some();
 
-    let mut step = use_signal(|| if editing { 2 } else { 0 });
+    let mut step = use_signal(|| if editing { start.min(3) } else { 0 });
     let mut name = use_signal(|| {
         existing
             .as_ref()
@@ -50,15 +60,21 @@ pub fn Onboarding() -> Element {
             .unwrap_or_default()
     });
     let mut query = use_signal(String::new);
-    let mut kind = use_signal(|| GoalKind::Stack);
+    let saved_goal = existing.as_ref().and_then(|p| p.goal.clone());
+    let mut kind = use_signal(|| saved_goal.as_ref().map_or(GoalKind::Stack, |g| g.kind));
     let mut choice = use_signal(|| {
-        existing
-            .as_ref()
-            .and_then(|p| p.goal.as_ref())
-            .and_then(|g| g.template_id.clone())
-            .map(GoalChoice::Template)
+        saved_goal.as_ref().map(|g| match &g.template_id {
+            Some(id) => GoalChoice::Template(id.clone()),
+            None => GoalChoice::Custom,
+        })
     });
-    let mut custom_text = use_signal(String::new);
+    let mut custom_text = use_signal(|| {
+        saved_goal
+            .as_ref()
+            .filter(|g| g.template_id.is_none())
+            .map(|g| g.title.clone())
+            .unwrap_or_default()
+    });
     let mut daily = use_signal(|| existing.as_ref().map_or(20, |p| p.daily_minutes));
     let mut busy = use_signal(|| false);
     let mut note = use_signal(|| None::<String>);
@@ -80,52 +96,70 @@ pub fn Onboarding() -> Element {
     let finish = {
         let app = app.clone();
         let templates = templates.clone();
+        let saved_goal = saved_goal.clone();
         move || {
             let app = app.clone();
             let templates = templates.clone();
+            let saved_goal = saved_goal.clone();
             spawn(async move {
                 busy.set(true);
-                let (goal, ai_suggested) = match choice() {
-                    Some(GoalChoice::Template(id)) => {
-                        let t = templates.iter().find(|t| t.id == id).cloned();
-                        (t.map(|t| t.to_goal()), false)
-                    }
-                    Some(GoalChoice::Custom) => {
-                        let text = custom_text().trim().to_string();
-                        let planned = app.planner.suggest_skills(&text).await;
-                        if let Some(e) = &planned.error {
-                            let mut last_error = app.last_error;
-                            last_error.set(Some(e.clone()));
+                let (goal, ai_suggested) = 'goal: {
+                    match choice() {
+                        Some(GoalChoice::Template(id)) => {
+                            let t = templates.iter().find(|t| t.id == id).cloned();
+                            (t.map(|t| t.to_goal()), false)
                         }
-                        if planned.value.is_empty() {
-                            note.set(Some(
+                        Some(GoalChoice::Custom) => {
+                            let text = custom_text().trim().to_string();
+                            if let Some(goal) = unchanged_goal(saved_goal.as_ref(), &text) {
+                                let was_ai = app
+                                    .gaps
+                                    .peek()
+                                    .iter()
+                                    .any(|g| g.origin == GapOrigin::AiSuggested);
+                                break 'goal (
+                                    Some(Goal {
+                                        kind: kind(),
+                                        ..goal
+                                    }),
+                                    was_ai,
+                                );
+                            }
+                            let planned = app.planner.suggest_skills(&text).await;
+                            if let Some(e) = &planned.error {
+                                let mut last_error = app.last_error;
+                                last_error.set(Some(e.clone()));
+                            }
+                            if planned.value.is_empty() {
+                                note.set(Some(
                                 "We couldn't match that goal to skills. Add them on the next screen.".into(),
                             ));
+                            }
+                            let required = planned
+                                .value
+                                .into_iter()
+                                .map(|skill| RequiredSkill {
+                                    skill,
+                                    min_level: Level::Intermediate,
+                                })
+                                .collect();
+                            let title: String = text.chars().take(80).collect();
+                            let goal = Goal {
+                                kind: kind(),
+                                title,
+                                template_id: None,
+                                required,
+                            };
+                            (Some(goal), planned.source == Source::Ai)
                         }
-                        let required = planned
-                            .value
-                            .into_iter()
-                            .map(|skill| RequiredSkill {
-                                skill,
-                                min_level: Level::Intermediate,
-                            })
-                            .collect();
-                        let title: String = text.chars().take(80).collect();
-                        let goal = Goal {
-                            kind: kind(),
-                            title,
-                            template_id: None,
-                            required,
-                        };
-                        (Some(goal), planned.source == Source::Ai)
+                        None => (None, false),
                     }
-                    None => (None, false),
                 };
                 let Some(goal) = goal else {
                     busy.set(false);
                     return;
                 };
-                let profile = Profile {
+                let mut profile = Profile {
                     name: name().trim().to_string(),
                     known: known(),
                     goal: Some(goal.clone()),
@@ -152,6 +186,16 @@ pub fn Onboarding() -> Element {
                     }
                 }
                 let gaps = order_after_ancestors(&app.catalog, gaps);
+                // Skills learned under the old goal that leave the path with it.
+                if let Some(roadmap) = app.roadmap.peek().as_ref() {
+                    let learned_under = Profile {
+                        goal: saved_goal,
+                        ..profile.clone()
+                    };
+                    profile.known =
+                        bank_removed_skills(&learned_under, roadmap, &gaps, &app.progress.peek())
+                            .known;
+                }
                 let mut p = app.profile;
                 p.set(Some(profile));
                 let mut gs = app.gaps;
@@ -321,10 +365,13 @@ pub fn Onboarding() -> Element {
                 }
 
                 div { class: "actions",
-                    if step() > 0 {
-                        button { class: "btn ghost", disabled: busy(), onclick: move |_| step -= 1, "Back" }
-                    } else {
-                        span {}
+                    div {
+                        if step() > 0 {
+                            button { class: "btn ghost", disabled: busy(), onclick: move |_| step -= 1, "Back" }
+                        }
+                        if has_path {
+                            button { class: "btn ghost", disabled: busy(), onclick: move |_| { nav.push(Route::Path {}); }, "Back to path" }
+                        }
                     }
                     if step() < 3 {
                         button { class: "btn primary", disabled: !can_continue, onclick: move |_| step += 1, "Continue" }
@@ -337,5 +384,44 @@ pub fn Onboarding() -> Element {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn goal(title: &str, template_id: Option<&str>, skills: usize) -> Goal {
+        Goal {
+            kind: GoalKind::Project,
+            title: title.into(),
+            template_id: template_id.map(Into::into),
+            required: (0..skills)
+                .map(|i| RequiredSkill {
+                    skill: SkillRef::FreeForm(format!("s{i}")),
+                    min_level: Level::Intermediate,
+                })
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn unchanged_free_text_goal_is_reused() {
+        let saved = goal("Build a chat app", None, 2);
+        assert_eq!(
+            unchanged_goal(Some(&saved), " Build a chat app "),
+            Some(saved.clone())
+        );
+        assert_eq!(unchanged_goal(Some(&saved), "Build a game"), None);
+        assert_eq!(unchanged_goal(None, "Build a game"), None);
+    }
+
+    #[test]
+    fn unmatched_or_template_goal_is_not_reused() {
+        assert_eq!(unchanged_goal(Some(&goal("X app", None, 0)), "X app"), None);
+        assert_eq!(
+            unchanged_goal(Some(&goal("DevOps", Some("devops"), 2)), "DevOps"),
+            None
+        );
     }
 }
