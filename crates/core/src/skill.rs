@@ -133,15 +133,17 @@ impl SkillCatalog {
         if q.is_empty() {
             return Vec::new();
         }
-        let mut hits: Vec<(bool, String, SkillRef)> = self
+        let mut hits: Vec<(bool, bool, String, SkillRef)> = self
             .all()
             .filter_map(|(r, name)| {
                 let lower = name.to_lowercase();
-                lower.contains(&q).then(|| (lower != q, lower, r))
+                lower
+                    .contains(&q)
+                    .then(|| (lower != q, !lower.starts_with(&q), lower, r))
             })
             .collect();
         hits.sort();
-        hits.into_iter().map(|(_, _, r)| r).collect()
+        hits.into_iter().map(|(_, _, _, r)| r).collect()
     }
 
     /// A stable string key: `g{id}`, the custom key, or `f-{slug}`.
@@ -252,6 +254,16 @@ mod tests {
         let r = c.search("sql");
         assert_eq!(r[0], SkillRef::Graph(92));
         assert!(r.contains(&SkillRef::Graph(14)));
+    }
+
+    #[test]
+    fn search_puts_prefix_matches_before_other_matches() {
+        let c = SkillCatalog::builtin();
+        let hits = c.search("py");
+        let names: Vec<_> = hits.iter().filter_map(|r| c.name(r)).collect();
+        let python = names.iter().position(|n| *n == "Python").unwrap();
+        let numpy = names.iter().position(|n| *n == "NumPy").unwrap();
+        assert!(python < numpy, "{names:?}");
     }
 
     #[test]
