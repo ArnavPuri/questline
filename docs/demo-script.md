@@ -1,11 +1,14 @@
-# Demo script (target ≈ 2:45)
+# Demo script (target ≈ 2:50)
 
-Setup: `export ANTHROPIC_API_KEY=...`, then a fresh database: `QUESTLINE_DB=/tmp/demo.db cargo run -p questline-app`. Warm up once before recording (the first Claude call is the slowest).
+Setup: `export ANTHROPIC_API_KEY=...`, then a fresh database: `rm -f /tmp/demo.db; QUESTLINE_DB=/tmp/demo.db cargo run -p questline-app`. Keep the window at its default size or larger. Planning the path takes about 30 seconds: cut that wait in the edit, or talk over it.
 
-1. **Skill profile (0:00–0:25).** Name "Sam". Skills: search "py", add Python, set Expert, 6 years; add SQL, Intermediate, 3; add Docker, Beginner, 1. Goal tab "A stack", pick **Rust backend developer**. Daily time **20 min**. Click **See my skill gaps**.
-2. **Gap analysis (0:25–0:45).** Point at the tags (custom, from graph). Remove **Docker** with ✕ ("I know this"). Type "Kubernetes" and pick it from the list. Click **Build my path**.
-3. **Learning path + agent (0:45–1:15).** The building screen rotates its messages while Claude plans. On the path: the ✨ rationale, unit time totals, "~Xh left · on track for <date>". Click a purple node to show Claude's skip reason ("You already know … from Python"), and mention **Do it anyway**.
-4. **Lesson + progress (1:15–1:50).** Click **Start** on the up-next card. Show the "From Python:" bridge card and a code card, answer the quiz (one right answer shows the green panel). Results: +XP, streak 🔥 1. Back on the path the next node is current and the goal bar moved. Open the next lesson: instant, because it was prefetched.
-5. **Path changes (1:50–2:10).** ⚙ Settings → **Edit skill gaps** → add a skill (e.g. "GitHub Actions") → **Update my path**. The plan diff shows "+ Added", the time and ETA change and "completed lessons kept". **Apply**.
-6. **Habit (2:10–2:25).** ⚙ Settings → **Simulate missed day**: "🧊 A streak freeze saved your streak". Continue.
-7. **Failure handling (2:25–2:45).** ⚙ Settings → switch **AI planning** off → **Edit skill gaps** → add a skill (e.g. "Terraform") → **Update my path**: the diff notes Claude was unavailable, and after Apply the path shows the **Offline mode** banner with the reason, and everything keeps working. Optionally restart with `QUESTLINE_LLM=off` to show a whole offline roadmap with hand-written Rust lessons.
+1. **Skill profile (0:00–0:20).** Name "Sam". Skills: search "py", add Python, set Expert, 6 years; add SQL, Intermediate, 3; add Docker, Beginner, 1. Goal tab "A stack", pick **Rust backend developer**. Daily time **20 min**. Click **See my skill gaps**.
+2. **Gap analysis (0:20–0:40).** Point at the tags (custom, from graph). Remove **Serde** with ✕ ("I know this"). Type "Kubernetes" and pick it from the list. Click **Build my path**.
+3. **Learning path + agent (0:40–1:05).** On the path: unit times and "~Xh left · on track for <date>". In the side panel, **Claude's plan** explains the order. Click **Saved you N min** to show which lessons Claude skipped and why.
+4. **Lesson + tutor (1:05–1:45).** Click **Start**. Show a "From Python:" card and a code card. Answer the first question **wrong** and click **✨ Explain it differently**: Claude explains your mistake using what you already know. Answer the rest right. Results: XP and streak 🔥 1.
+5. **Progress (1:45–1:55).** Back on the path: the next lesson is unlocked, Rust moves up under **Your skills**, and today is lit 🔥.
+6. **Path changes (1:55–2:15).** ⚙ Settings → **Edit skill gaps** → add a skill (e.g. "GitHub Actions") → **Update my path**. The plan diff shows "+ Added", the time and ETA change and that finished lessons are kept. **Apply**.
+7. **Habit (2:15–2:25).** ⚙ Settings → **Simulate missed day**: "🧊 A streak freeze saved your streak". Continue: the missed day shows 🧊 in the side panel.
+8. **Failure handling (2:25–2:50).** ⚙ Settings → switch **AI planning** off → **Edit skill gaps** → add "Terraform" → **Update my path** → **Apply**: the diff and the **Offline mode** banner say why, and everything keeps working. If there is time, open a lesson, answer wrong and click **Explain it differently**: the matching lesson card appears instead.
+
+If Claude skips nothing on a take, "Saved you" doesn't appear: rebuild the path, or set SQL to Advanced.

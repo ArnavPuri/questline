@@ -39,7 +39,7 @@ The first command should list the commits for that decision. The second should s
 | Interface (API, CLI, UI, other) | Desktop UI |
 | Coding agent(s) and model(s) | Claude Code with Claude Opus 5.5 |
 | LLM used in the agent feature | Claude (claude-opus-5-5) via the Messages API |
-| Extensions built, if any | Gamification (XP, levels, daily ring, streak freezes, welcome-back), AI-written lessons with quizzes, free-text goals mapped by Claude, plan diff before re-plans, curated link-checked resources, full offline mode |
+| Extensions built, if any | Gamification (XP, levels, daily ring, streak freezes, welcome-back), AI-written lessons with quizzes, free-text goals mapped by Claude, plan diff before re-plans, a tutor for wrong answers, a home panel with growing skills and history, curated link-checked resources, full offline mode |
 
 ## Decisions
 
