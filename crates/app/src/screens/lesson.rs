@@ -2,9 +2,11 @@
 
 use dioxus::prelude::*;
 use questline_core::{LessonContent, LessonKind, LessonStatus, PASS_PCT, Source, resource};
-use questline_llm::Planned;
+use questline_llm::{ExplainRequest, Planned};
 
-use crate::components::{Celebrate, CelebrateKind, InlineCode, TopBar};
+use crate::components::{
+    Celebrate, CelebrateKind, ExplainSlot, ExplanationCard, InlineCode, TopBar,
+};
 use crate::routes::Route;
 use crate::state::{AppState, lesson_position, load_lesson, prefetch_lesson, use_app};
 
@@ -59,6 +61,7 @@ pub fn Lesson(unit: usize, lesson: usize) -> Element {
     let mut outcome = use_signal(|| None::<Outcome>);
     let mut celebrate = use_signal(|| None::<CelebrateKind>);
     let mut reload = use_signal(|| 0u32);
+    let mut explained = use_signal(ExplainSlot::default);
 
     // Load (or reload after "Retry with AI"), and prefetch the next lesson.
     use_effect({
@@ -82,10 +85,9 @@ pub fn Lesson(unit: usize, lesson: usize) -> Element {
     let plan = app.roadmap.read().as_ref().and_then(|r| {
         r.units
             .get(unit)
-            .and_then(|u| u.lessons.get(lesson))
-            .cloned()
+            .and_then(|u| Some((u.skill.clone(), u.lessons.get(lesson)?.clone())))
     });
-    let Some(plan) = plan else {
+    let Some((skill, plan)) = plan else {
         return rsx! { TopBar {} div { class: "screen center", p { "This lesson isn't on your path any more." } } };
     };
 
@@ -236,7 +238,7 @@ pub fn Lesson(unit: usize, lesson: usize) -> Element {
                             div { class: "actions",
                                 button { class: "btn ghost", onclick: move |_| { nav.push(Route::Path {}); }, "Back to path" }
                                 button { class: "btn primary", onclick: move |_| {
-                                    outcome.set(None); correct.set(0); picked.set(None); checked.set(false); page.set(cards);
+                                    explained.write().clear(); outcome.set(None); correct.set(0); picked.set(None); checked.set(false); page.set(cards);
                                 }, "Try again" }
                             }
                         }
@@ -279,6 +281,31 @@ pub fn Lesson(unit: usize, lesson: usize) -> Element {
         let qi = p - cards;
         let q = c.quiz[qi].clone();
         let is_right = picked() == Some(q.correct);
+        let can_retry = app.planner.ai_enabled() && app.planner.has_key();
+        let explain = {
+            let app = app.clone();
+            let skill = skill.clone();
+            let lesson_title = plan.title.clone();
+            let cards = c.cards.clone();
+            let question = q.clone();
+            move || {
+                let Some(picked) = picked() else { return };
+                let req = ExplainRequest {
+                    profile: app.grown_profile(),
+                    skill: skill.clone(),
+                    lesson_title: lesson_title.clone(),
+                    cards: cards.clone(),
+                    question: question.clone(),
+                    picked,
+                };
+                let planner = app.planner.clone();
+                let token = explained.write().begin();
+                spawn(async move {
+                    let answer = planner.explain(req).await;
+                    explained.write().finish(token, answer);
+                });
+            }
+        };
         let quiz_len = c.quiz.len();
         let mut finish = finish.clone();
         rsx! {
@@ -301,16 +328,26 @@ pub fn Lesson(unit: usize, lesson: usize) -> Element {
                         }
                     }
                 }
+                if let Some(answer) = explained.read().result() {
+                    ExplanationCard { answer: answer.clone(), asking: explained.read().is_asking(), can_retry,
+                        on_retry: { let mut explain = explain.clone(); move |()| explain() } }
+                }
             }
             if checked() {
                 div { class: if is_right { "feedback right" } else { "feedback wrong" },
                     div {
                         b { if is_right { "✓ Correct!" } else { "✗ Not quite" } }
                         p { InlineCode { text: q.explanation.clone() } }
+                        if !is_right && explained.read().result().is_none() {
+                            button { class: "btn purple explain-btn", disabled: explained.read().is_asking(), onclick: { let mut explain = explain.clone(); move |_| explain() },
+                                if explained.read().is_asking() { span { class: "spinner small" } " Asking Claude…" } else { "✨ Explain it differently" }
+                            }
+                        }
                         if qi + 1 == quiz_len { {deeper.clone()} }
                     }
                     button { class: if is_right { "btn primary big" } else { "btn danger big" },
                         onclick: move |_| {
+                            explained.write().clear();
                             checked.set(false);
                             picked.set(None);
                             if qi + 1 == quiz_len {

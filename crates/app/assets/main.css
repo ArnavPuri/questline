@@ -16,6 +16,7 @@ body {
   color: var(--ink); background: var(--bg); font-size: 15px; line-height: 1.5;
   -webkit-font-smoothing: antialiased; user-select: none;
 }
+button { font-family: inherit; }
 input, textarea, select { user-select: text; font: inherit; color: inherit; }
 h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.01em; }
 h2 { font-size: 20px; margin: 0 0 8px; }
@@ -232,11 +233,20 @@ code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .option.picked { border-color: var(--blue); background: var(--blue-soft); box-shadow: 0 4px 0 var(--blue-ring); }
 .option.right { border-color: var(--green); background: var(--green-soft); box-shadow: 0 4px 0 #bbf7d0; }
 .option.wrong { border-color: var(--red); background: var(--red-soft); box-shadow: 0 4px 0 #fecaca; }
-.option:disabled { cursor: default; }
+.option:disabled { cursor: default; color: var(--ink); }
 .feedback { position: fixed; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px max(20px, calc(50% - 320px)); animation: rise .2s ease-out; }
 .feedback.right { background: #dcfce7; color: var(--green-dark); }
 .feedback.wrong { background: #fee2e2; color: var(--red-dark); }
+.feedback > .btn { flex-shrink: 0; }
+.explain-btn { display: block; margin: 10px 0 4px; padding: 8px 14px; font-size: 13px; }
 .feedback p { margin: 4px 0 0; color: var(--ink); }
+.explanation { margin-top: 18px; padding: 14px 16px; background: var(--purple-soft); border-left: 4px solid var(--purple); border-radius: 10px; scroll-margin-top: 260px; animation: rise .25s ease-out; }
+.explanation.offline { background: #fffbeb; border-color: #fbbf24; }
+.explanation-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin-bottom: 6px; color: #4c1d95; }
+.explanation.offline .explanation-head { color: #92400e; }
+.explanation p { margin: 0 0 8px; }
+.link-btn:disabled { color: var(--gray-dark); cursor: not-allowed; }
+.lesson-screen:has(.explanation) { padding-bottom: 220px; }
 .go-deeper { display: inline-block; margin-top: 12px; border: none; background: none; color: var(--blue); font-weight: 800; cursor: pointer; padding: 0; font-size: 14px; }
 .go-deeper:hover { text-decoration: underline; }
 .lesson-results { padding: 34px 28px; }
