@@ -15,6 +15,24 @@ fn offset_px(i: usize) -> f32 {
     (i as f32 * 0.9).sin() * 90.0
 }
 
+/// Height of the sticky top bar.
+const TOP_BAR_PX: f64 = 56.0;
+
+/// Whether an element is fully visible below the top bar. The path only scrolls
+/// to the current lesson when it isn't, so a new path opens on its goal, plan
+/// and any offline banner. (Dioxus 0.7.10 ignores `ScrollLogicalPosition`.)
+async fn in_view(e: &MountedEvent) -> bool {
+    let window = dioxus::desktop::window();
+    let height = window
+        .inner_size()
+        .to_logical::<f64>(window.scale_factor())
+        .height;
+    match e.data().get_client_rect().await {
+        Ok(rect) => rect.min_y() >= TOP_BAR_PX && rect.max_y() <= height,
+        Err(_) => true,
+    }
+}
+
 #[component]
 pub fn Path() -> Element {
     let app = use_app();
@@ -210,7 +228,7 @@ pub fn Path() -> Element {
                                         }
                                         button { class: "{class}{shake}", title: "{title}",
                                             onmounted: move |e| async move {
-                                                if status == LessonStatus::Current {
+                                                if status == LessonStatus::Current && !in_view(&e).await {
                                                     let _ = e.data().scroll_to(ScrollBehavior::Smooth).await;
                                                 }
                                             },

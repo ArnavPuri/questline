@@ -4,7 +4,7 @@ use dioxus::prelude::*;
 use questline_core::{LessonContent, LessonKind, LessonStatus, PASS_PCT, Source, resource};
 use questline_llm::Planned;
 
-use crate::components::{Celebrate, CelebrateKind, TopBar};
+use crate::components::{Celebrate, CelebrateKind, InlineCode, TopBar};
 use crate::routes::Route;
 use crate::state::{AppState, lesson_position, load_lesson, prefetch_lesson, use_app};
 
@@ -259,9 +259,9 @@ pub fn Lesson(unit: usize, lesson: usize) -> Element {
                 if p == 0 { div { class: "lesson-title muted small", "{plan.title} · {plan.minutes} min" } }
                 h1 { "{card.heading}" }
                 if let Some(bridge) = card.bridge.as_ref() {
-                    div { class: "bridge", "{bridge}" }
+                    div { class: "bridge", InlineCode { text: bridge.clone() } }
                 }
-                p { class: "card-body", "{card.body}" }
+                p { class: "card-body", InlineCode { text: card.body.clone() } }
                 if let Some(code) = card.code.as_ref() {
                     pre { class: "code", code { "{code}" } }
                 }
@@ -284,7 +284,7 @@ pub fn Lesson(unit: usize, lesson: usize) -> Element {
         rsx! {
             div { class: "lesson-card",
                 div { class: "muted small", "QUESTION {qi + 1} OF {quiz_len}" }
-                h2 { class: "question", "{q.prompt}" }
+                h2 { class: "question", InlineCode { text: q.prompt.clone() } }
                 div { class: "options",
                     for (i, opt) in q.options.iter().enumerate() {
                         button { key: "{i}",
@@ -297,7 +297,7 @@ pub fn Lesson(unit: usize, lesson: usize) -> Element {
                             },
                             disabled: checked(),
                             onclick: move |_| picked.set(Some(i)),
-                            "{opt}"
+                            InlineCode { text: opt.clone() }
                         }
                     }
                 }
@@ -306,7 +306,7 @@ pub fn Lesson(unit: usize, lesson: usize) -> Element {
                 div { class: if is_right { "feedback right" } else { "feedback wrong" },
                     div {
                         b { if is_right { "✓ Correct!" } else { "✗ Not quite" } }
-                        p { "{q.explanation}" }
+                        p { InlineCode { text: q.explanation.clone() } }
                         if qi + 1 == quiz_len { {deeper.clone()} }
                     }
                     button { class: if is_right { "btn primary big" } else { "btn danger big" },

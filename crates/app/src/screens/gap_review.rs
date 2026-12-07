@@ -212,7 +212,12 @@ pub fn GapReview() -> Element {
                     }
                 }
                 div { class: "actions",
-                    button { class: "btn ghost", onclick: move |_| { nav.push(Route::Onboarding {}); }, "Edit profile" }
+                    div {
+                        if has_roadmap {
+                            button { class: "btn ghost", onclick: move |_| { nav.push(Route::Path {}); }, "Back to path" }
+                        }
+                        button { class: "btn ghost", onclick: move |_| { nav.push(Route::Onboarding {}); }, "Edit profile" }
+                    }
                     button { class: "btn primary big", disabled: computing(), onclick: confirm,
                         if computing() { span { class: "spinner small" } " Planning changes…" }
                         else if has_roadmap { "Update my path" } else { "Build my path" }

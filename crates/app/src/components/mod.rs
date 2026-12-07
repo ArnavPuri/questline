@@ -1,10 +1,12 @@
 //! Pieces shared by several screens.
 
 mod celebrate;
+mod inline_code;
 mod plan_diff;
 mod top_bar;
 
 pub use celebrate::{Celebrate, CelebrateKind};
+pub use inline_code::InlineCode;
 pub use plan_diff::PlanDiffModal;
 pub use top_bar::TopBar;
 

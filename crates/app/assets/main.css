@@ -157,6 +157,8 @@ code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .unit-mins { opacity: .9; font-weight: 700; }
 .node-row { position: relative; display: flex; flex-direction: column; align-items: center; }
 .node { width: 64px; height: 64px; border-radius: 50%; border: none; font-size: 24px; font-weight: 900; color: #fff; cursor: pointer; display: grid; place-items: center; transition: transform .08s; }
+/* When the path scrolls to the current lesson, keep it clear of the top bar. */
+.node.current { scroll-margin-top: 260px; }
 .node:active { transform: translateY(4px); }
 .node.done { background: var(--green); box-shadow: 0 6px 0 var(--green-dark); }
 .node.current { background: var(--blue); box-shadow: 0 6px 0 var(--blue-dark), 0 0 0 0 rgba(59,130,246,.6); animation: pulse 1.8s infinite; }
@@ -166,9 +168,9 @@ code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .shake { animation: shake .45s; }
 @keyframes shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
 .start-bubble { position: absolute; top: -34px; background: #fff; color: var(--blue); border: 2px solid var(--line); font-weight: 900; font-size: 12px; letter-spacing: .06em; padding: 4px 10px; border-radius: 10px; animation: bob 1.6s ease-in-out infinite; }
-.label { position: absolute; top: 10px; width: 190px; }
-.label.right { left: 80px; text-align: left; }
-.label.left { right: 80px; text-align: right; }
+.node-row .label { position: absolute; top: 10px; width: 190px; }
+.node-row .label.right { left: 80px; text-align: left; }
+.node-row .label.left { right: 80px; text-align: right; }
 .node-title { font-weight: 800; font-size: 14px; line-height: 1.25; }
 .skip-pop { position: absolute; top: 76px; z-index: 10; width: 280px; background: #fff; border: 2px solid var(--purple); border-radius: 14px; padding: 14px; box-shadow: 0 12px 30px rgba(0,0,0,.12); }
 .skip-pop-title { font-weight: 900; color: var(--purple-dark); margin-bottom: 6px; }
@@ -189,6 +191,7 @@ code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .lesson-title { margin-bottom: 8px; }
 .card-body { font-size: 17px; line-height: 1.6; }
 .bridge { background: var(--purple-soft); border-left: 4px solid var(--purple); border-radius: 10px; padding: 10px 14px; margin: 12px 0 14px; color: #4c1d95; font-weight: 600; }
+.inline-code { font-size: .9em; font-weight: 600; background: rgba(17,24,39,.07); border-radius: 5px; padding: 1px 5px; }
 .code { background: var(--ink); color: #e5e7eb; border-radius: 12px; padding: 14px 16px; font-size: 14px; line-height: 1.5; overflow-x: auto; white-space: pre; user-select: text; }
 .lesson-footer { display: flex; justify-content: flex-end; margin-top: 18px; }
 .question { margin: 6px 0 16px; }
@@ -221,7 +224,7 @@ code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 
 /* Plan diff modal */
 .modal-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(17,24,39,.5); display: grid; place-items: center; padding: 20px; }
-.modal { background: #fff; border-radius: 20px; padding: 26px; width: 100%; max-width: 480px; animation: pop .25s ease-out; }
+.modal { background: #fff; border-radius: 20px; padding: 26px; width: 100%; max-width: 480px; max-height: calc(100vh - 40px); overflow-y: auto; animation: pop .25s ease-out; }
 .diff-lines { list-style: none; padding: 0; margin: 12px 0; display: flex; flex-direction: column; gap: 6px; font-weight: 700; }
 .diff-lines li { padding: 8px 12px; border-radius: 10px; }
 .diff-lines .added { background: var(--green-soft); color: var(--green-dark); }

@@ -49,7 +49,9 @@ pub fn PlanDiffModal(
                         for name in d.moved_units.iter() {
                             li { key: "m-{name}", class: "moved", "↕ Moved: {name}" }
                         }
-                        li { class: "kept", "✓ {d.kept_done} completed lessons kept" }
+                        li { class: "kept",
+                            if d.kept_done == 1 { "✓ 1 completed lesson kept" } else { "✓ {d.kept_done} completed lessons kept" }
+                         }
                     }
                     div { class: "diff-time",
                         div { "Time: {fmt_minutes(d.minutes_before)} → {fmt_minutes(d.minutes_after)} ({signed(delta)})" }
